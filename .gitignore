@@ -1,0 +1,15 @@
+**/target/
+**/node_modules/
+**/dist/
+**/.idea/
+**/.vscode/
+*.iml
+.env*
+!.env.example
+application-local.*
+application-*.local.*
+*.log
+*.pem
+*.key
+.DS_Store
+.runtime/

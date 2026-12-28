@@ -1,0 +1,13 @@
+server:
+  address: 127.0.0.1
+  port: ${SERVER_PORT:8095}
+
+spring:
+  profiles:
+    default: dev
+  datasource:
+    hikari:
+      connection-timeout: 3000
+  sql:
+    init:
+      mode: never

@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:eldercare;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:db/01_user.sql
+        - classpath:db/02_health.sql
+        - classpath:db/03_message.sql
+        - classpath:db/04_analysis.sql
