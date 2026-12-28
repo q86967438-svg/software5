@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle stick
+title B-UC 健康监测模块用例图（第三讲需求工程格式）
+
+actor "老人" as Elder
+actor "家属" as Family
+actor "家庭医生" as Doctor
+rectangle "«actor»\n可穿戴设备\n（模拟）" as Device
+
+rectangle "健康监测模块（B，/api/health）" {
+  usecase "B-UC01 健康数据上报（多源）" as UC01
+  usecase "B-UC02 模拟设备上报健康数据" as UC02
+  usecase "B-UC03 查看健康档案" as UC03
+  usecase "B-UC04 维护健康档案" as UC04
+  usecase "B-UC05 查询健康记录与医生工作台" as UC05
+  usecase "B-UC06 设置预警阈值" as UC06
+  usecase "B-UC07 查看与处理异常预警" as UC07
+  usecase "B-UC08 判定异常并生成预警" as UC08
+  usecase "B-UC09 设备重复上报去重" as UC09
+}
+
+' 参与者—用例关联：无箭头实线（PPT 第三讲 102 页）
+Elder -- UC01
+Elder -- UC03
+Elder -- UC05
+Family -- UC01
+Family -- UC03
+Family -- UC05
+Doctor -- UC01
+Doctor -- UC03
+Doctor -- UC04
+Doctor -- UC05
+Doctor -- UC06
+Doctor -- UC07
+Device -- UC02
+
+' 包含关系：虚线箭头指向被包含用例，标注 <<include>>
+UC01 ..> UC08 : <<include>>
+UC02 ..> UC09 : <<include>>
+UC02 ..> UC08 : <<include>>
+@enduml
