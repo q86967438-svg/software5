@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1096" viewBox="0 0 1600 1096">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#4A6FA5" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="1096" fill="#FFFFFF"/>
+<line x1="177.0" y1="210.0" x2="189.6" y2="310.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="403.0" y1="230.0" x2="311.2" y2="310.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="647.0" y1="270.0" x2="610.6" y2="310.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="891.0" y1="230.0" x2="739.8" y2="310.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="1134.0" y1="230.0" x2="1129.1" y2="310.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="1374.0" y1="190.0" x2="1251.2" y2="310.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="221.6" y1="500.0" x2="148.0" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="607.2" y1="540.0" x2="248.8" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="1139.0" y1="460.0" x2="1198.0" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="1251.2" y1="460.0" x2="1450.0" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="343.2" y1="500.0" x2="858.2" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<line x1="702.4" y1="540.0" x2="931.6" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<line x1="1059.8" y1="460.0" x2="1010.5" y2="690.0" stroke="#4A6FA5" stroke-width="1.35" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<line x1="782.0" y1="782.0" x2="718.0" y2="782.0" stroke="#4A6FA5" stroke-width="1.35" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<line x1="1054.0" y1="800.0" x2="1118.0" y2="800.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<line x1="344.0" y1="760.0" x2="280.0" y2="760.0" stroke="#4A6FA5" stroke-width="1.35" marker-end="url(#arrow)"/>
+<rect x="70" y="44" width="214" height="166" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M70 46 h214 v52 h-214 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="177.0" y="61" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«boundary»</text>
+<text x="177.0" y="79" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">登录 / 注册页</text>
+<text x="177.0" y="93" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">LoginRegisterUI</text>
+<line x1="70" y1="98" x2="284" y2="98" stroke="#A9C0DC" stroke-width="1"/>
+<text x="177.0" y="120" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">用户名、密码</text>
+<text x="177.0" y="140" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">注册角色</text>
+<line x1="70" y1="154" x2="284" y2="154" stroke="#A9C0DC" stroke-width="1"/>
+<text x="177.0" y="176" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">提交登录()</text>
+<text x="177.0" y="196" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">提交注册()</text>
+<rect x="300" y="44" width="206" height="186" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M300 46 h206 v52 h-206 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="403.0" y="61" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«boundary»</text>
+<text x="403.0" y="79" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">个人中心页</text>
+<text x="403.0" y="93" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">ProfileUI</text>
+<line x1="300" y1="98" x2="506" y2="98" stroke="#A9C0DC" stroke-width="1"/>
+<text x="403.0" y="120" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">当前用户</text>
+<text x="403.0" y="140" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改项</text>
+<line x1="300" y1="154" x2="506" y2="154" stroke="#A9C0DC" stroke-width="1"/>
+<text x="403.0" y="176" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查看资料()</text>
+<text x="403.0" y="196" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改资料()</text>
+<text x="403.0" y="216" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改密码()</text>
+<rect x="536" y="44" width="222" height="226" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M536 46 h222 v52 h-222 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="647.0" y="61" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«boundary»</text>
+<text x="647.0" y="79" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">用户管理页</text>
+<text x="647.0" y="93" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">UserAdminUI</text>
+<line x1="536" y1="98" x2="758" y2="98" stroke="#A9C0DC" stroke-width="1"/>
+<text x="647.0" y="120" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询条件</text>
+<text x="647.0" y="140" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">用户列表</text>
+<line x1="536" y1="154" x2="758" y2="154" stroke="#A9C0DC" stroke-width="1"/>
+<text x="647.0" y="176" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询用户()</text>
+<text x="647.0" y="196" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">新增用户()</text>
+<text x="647.0" y="216" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">编辑用户()</text>
+<text x="647.0" y="236" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">启用禁用()</text>
+<text x="647.0" y="256" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">重置密码()</text>
+<rect x="786" y="44" width="210" height="186" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M786 46 h210 v52 h-210 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="891.0" y="61" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«boundary»</text>
+<text x="891.0" y="79" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">医生管理页</text>
+<text x="891.0" y="93" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">DoctorAdminUI</text>
+<line x1="786" y1="98" x2="996" y2="98" stroke="#A9C0DC" stroke-width="1"/>
+<text x="891.0" y="120" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询条件</text>
+<text x="891.0" y="140" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">医生列表</text>
+<line x1="786" y1="154" x2="996" y2="154" stroke="#A9C0DC" stroke-width="1"/>
+<text x="891.0" y="176" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询医生()</text>
+<text x="891.0" y="196" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">新增医生()</text>
+<text x="891.0" y="216" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">编辑医生()</text>
+<rect x="1020" y="44" width="228" height="186" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M1020 46 h228 v52 h-228 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="1134.0" y="61" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«boundary»</text>
+<text x="1134.0" y="79" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">医患关系管理页</text>
+<text x="1134.0" y="93" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">RelationAdminUI</text>
+<line x1="1020" y1="98" x2="1248" y2="98" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1134.0" y="120" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">医生、老人</text>
+<text x="1134.0" y="140" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">绑定关系</text>
+<line x1="1020" y1="154" x2="1248" y2="154" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1134.0" y="176" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">绑定()</text>
+<text x="1134.0" y="196" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">解绑()</text>
+<text x="1134.0" y="216" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询关系()</text>
+<rect x="1276" y="44" width="196" height="146" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M1276 46 h196 v52 h-196 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="1374.0" y="61" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«boundary»</text>
+<text x="1374.0" y="79" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">我负责的老人页</text>
+<text x="1374.0" y="93" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">DoctorElderUI</text>
+<line x1="1276" y1="98" x2="1472" y2="98" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1374.0" y="120" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">当前医生</text>
+<text x="1374.0" y="140" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">老人列表</text>
+<line x1="1276" y1="154" x2="1472" y2="154" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1374.0" y="176" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查看负责老人()</text>
+<rect x="100" y="310" width="320" height="190" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M100 312 h320 v52 h-320 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="260.0" y="327" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«control»</text>
+<text x="260.0" y="345" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">认证控制</text>
+<text x="260.0" y="359" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">AuthService</text>
+<line x1="100" y1="364" x2="420" y2="364" stroke="#A9C0DC" stroke-width="1"/>
+<text x="260.0" y="386" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">注册()</text>
+<text x="260.0" y="406" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">登录()</text>
+<text x="260.0" y="426" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">退出登录()</text>
+<text x="260.0" y="446" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查看本人资料()</text>
+<text x="260.0" y="466" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改本人资料()</text>
+<text x="260.0" y="486" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改密码()</text>
+<rect x="512" y="310" width="340" height="230" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M512 312 h340 v52 h-340 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="682.0" y="327" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«control»</text>
+<text x="682.0" y="345" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">用户与医生管理控制</text>
+<text x="682.0" y="359" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">UserAdminService</text>
+<line x1="512" y1="364" x2="852" y2="364" stroke="#A9C0DC" stroke-width="1"/>
+<text x="682.0" y="386" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">分页查询用户()</text>
+<text x="682.0" y="406" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">新增用户()</text>
+<text x="682.0" y="426" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">编辑用户()</text>
+<text x="682.0" y="446" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">启用禁用()</text>
+<text x="682.0" y="466" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">重置密码()</text>
+<text x="682.0" y="486" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">分页查询医生()</text>
+<text x="682.0" y="506" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">新增医生()</text>
+<text x="682.0" y="526" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">编辑医生()</text>
+<rect x="1040" y="310" width="330" height="150" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M1040 312 h330 v52 h-330 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="1205.0" y="327" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«control»</text>
+<text x="1205.0" y="345" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">医患关系控制</text>
+<text x="1205.0" y="359" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">RelationService</text>
+<line x1="1040" y1="364" x2="1370" y2="364" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1205.0" y="386" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">绑定()</text>
+<text x="1205.0" y="406" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">解绑()</text>
+<text x="1205.0" y="426" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询关系()</text>
+<text x="1205.0" y="446" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询医生负责的老人()</text>
+<rect x="40" y="690" width="240" height="346" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M40 692 h240 v52 h-240 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="160.0" y="707" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«entity»</text>
+<text x="160.0" y="725" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">用户账号</text>
+<text x="160.0" y="739" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">UserAccount</text>
+<line x1="40" y1="744" x2="280" y2="744" stroke="#A9C0DC" stroke-width="1"/>
+<text x="160.0" y="766" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">用户ID</text>
+<text x="160.0" y="786" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">用户名</text>
+<text x="160.0" y="806" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">密码哈希</text>
+<text x="160.0" y="826" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">姓名</text>
+<text x="160.0" y="846" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">手机号</text>
+<text x="160.0" y="866" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">角色</text>
+<text x="160.0" y="886" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">状态</text>
+<text x="160.0" y="906" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">创建时间</text>
+<line x1="40" y1="920" x2="280" y2="920" stroke="#A9C0DC" stroke-width="1"/>
+<text x="160.0" y="942" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">校验密码()</text>
+<text x="160.0" y="962" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改资料()</text>
+<text x="160.0" y="982" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">修改密码()</text>
+<text x="160.0" y="1002" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">启用()</text>
+<text x="160.0" y="1022" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">禁用()</text>
+<rect x="344" y="690" width="150" height="150" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M344 692 h150 v52 h-150 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="419.0" y="707" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«entity»</text>
+<text x="419.0" y="725" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">角色</text>
+<text x="419.0" y="739" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">UserRole</text>
+<line x1="344" y1="744" x2="494" y2="744" stroke="#A9C0DC" stroke-width="1"/>
+<text x="419.0" y="766" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">ELDER</text>
+<text x="419.0" y="786" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">FAMILY</text>
+<text x="419.0" y="806" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">DOCTOR</text>
+<text x="419.0" y="826" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">ADMIN</text>
+<rect x="558" y="690" width="160" height="110" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M558 692 h160 v52 h-160 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="638.0" y="707" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«entity»</text>
+<text x="638.0" y="725" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">账号状态</text>
+<text x="638.0" y="739" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">AccountStatus</text>
+<line x1="558" y1="744" x2="718" y2="744" stroke="#A9C0DC" stroke-width="1"/>
+<text x="638.0" y="766" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">ENABLED</text>
+<text x="638.0" y="786" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">DISABLED</text>
+<rect x="782" y="690" width="272" height="170" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M782 692 h272 v52 h-272 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="918.0" y="707" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«control»</text>
+<text x="918.0" y="725" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">访问授权检查</text>
+<text x="918.0" y="739" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">AccessService</text>
+<line x1="782" y1="744" x2="1054" y2="744" stroke="#A9C0DC" stroke-width="1"/>
+<text x="918.0" y="766" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">校验登录()</text>
+<text x="918.0" y="786" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">校验角色()</text>
+<text x="918.0" y="806" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">是否负责老人()</text>
+<text x="918.0" y="826" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">断言负责老人()</text>
+<text x="918.0" y="846" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">查询负责老人ID列表()</text>
+<rect x="1118" y="690" width="200" height="170" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M1118 692 h200 v52 h-200 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="1218.0" y="707" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«entity»</text>
+<text x="1218.0" y="725" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">医患关系</text>
+<text x="1218.0" y="739" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">DoctorElderRelation</text>
+<line x1="1118" y1="744" x2="1318" y2="744" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1218.0" y="766" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">关系ID</text>
+<text x="1218.0" y="786" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">医生ID</text>
+<text x="1218.0" y="806" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">老人ID</text>
+<text x="1218.0" y="826" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">创建人ID</text>
+<text x="1218.0" y="846" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">创建时间</text>
+<rect x="1382" y="690" width="170" height="130" rx="2" fill="#FBFDFF" stroke="#4A6FA5" stroke-width="1.3"/>
+<path d="M1382 692 h170 v52 h-170 z" fill="#DCE9F7" stroke="#4A6FA5" stroke-width="1.3"/>
+<text x="1467.0" y="707" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" font-style="italic" fill="#33507A">«entity»</text>
+<text x="1467.0" y="725" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="15" font-weight="600" fill="#1F3350">家属老人关联</text>
+<text x="1467.0" y="739" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#5C6F8A">FamilyElderRelation</text>
+<line x1="1382" y1="744" x2="1552" y2="744" stroke="#A9C0DC" stroke-width="1"/>
+<text x="1467.0" y="766" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">关联ID</text>
+<text x="1467.0" y="786" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">家属ID</text>
+<text x="1467.0" y="806" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="12.5" fill="#1F3350">老人ID</text>
+<text x="812" y="610" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="11" fill="#2F4668" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">校验请求</text>
+<text x="748" y="774" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="11" fill="#2F4668" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">校验状态</text>
+<text x="1086" y="792" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="11" fill="#2F4668" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">查询</text>
+<text x="294.0" y="752" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#2F4668" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">1 具有</text>
+<text x="332.0" y="752" text-anchor="middle" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="10.5" fill="#2F4668" paint-order="stroke" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round">1</text>
+<text x="40" y="1074" text-anchor="start" font-family="Microsoft YaHei, SimHei, sans-serif" font-size="11.5" fill="#2F4668">注：B/C/D 模块通过「访问授权检查」校验医生—老人关系与登录态，不直接访问 user 表；虚线为校验调用。</text>
+</svg>
