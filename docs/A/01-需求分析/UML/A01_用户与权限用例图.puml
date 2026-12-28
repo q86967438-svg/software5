@@ -1,0 +1,80 @@
+@startuml A01_用户与权限用例图
+' A 模块（用户与权限）用例图 —— 对应 docs/A/01-需求分析/用例描述.md
+' 参与者：游客、老人、家属、家庭医生、管理员、B/C/D 业务模块（系统参与者）
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #EEF3F9
+  BorderColor #2F4F7F
+  ArrowColor #2F4F7F
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #2F4F7F
+}
+skinparam rectangle {
+  BorderColor #2F4F7F
+  BackgroundColor #FAFBFD
+}
+
+actor "游客" as Guest
+actor "老人" as Elder
+actor "家属" as Family
+actor "家庭医生" as Doctor
+actor "管理员" as Admin
+actor "B/C/D 业务模块\n（系统参与者）" as Modules
+
+rectangle "用户与权限模块（A）" {
+  usecase "A-UC01\n注册账号" as UC01
+  usecase "A-UC02\n用户登录" as UC02
+  usecase "A-UC03\n退出登录" as UC03
+  usecase "A-UC04\n维护本人资料与密码" as UC04
+  usecase "A-UC05\n管理员维护普通用户" as UC05
+  usecase "A-UC06\n管理员维护医生账号" as UC06
+  usecase "A-UC07\n管理员管理医患关系" as UC07
+  usecase "A-UC08\n医生查看负责的老人" as UC08
+  usecase "A-UC09\n访问权限与关系校验" as UC09
+  usecase "A-UC10\n家属—老人关联维护" as FamilyRel
+
+  UC05 ..> UC09 : <<include>>
+  UC06 ..> UC09 : <<include>>
+  UC07 ..> UC09 : <<include>>
+  UC08 ..> UC09 : <<include>>
+  FamilyRel ..> UC09 : <<include>>
+}
+
+Guest --> UC01
+Guest --> UC02
+Elder --> UC02
+Elder --> UC03
+Elder --> UC04
+Family --> UC02
+Family --> UC03
+Family --> UC04
+Doctor --> UC02
+Doctor --> UC03
+Doctor --> UC04
+Doctor --> UC08
+Admin --> UC02
+Admin --> UC03
+Admin --> UC04
+Admin --> UC05
+Admin --> UC06
+Admin --> UC07
+Admin --> FamilyRel
+Modules --> UC09
+
+note right of UC09
+  三层校验：
+  1. 登录态（401）
+  2. 角色权限（403）
+  3. 医生—老人关系（403）
+  解绑或禁用后实时失效
+end note
+
+note bottom of UC08
+  只返回当前医生负责的老人，
+  不返回其他医生的老人
+end note
+@enduml

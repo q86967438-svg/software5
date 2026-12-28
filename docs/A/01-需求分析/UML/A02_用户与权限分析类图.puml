@@ -1,0 +1,166 @@
+@startuml A02_用户与权限分析类图
+' A 模块（用户与权限）分析类图 —— 边界类 / 控制类 / 实体类
+' 对应 docs/A/01-需求分析/需求分析.md 3.5 节与用例描述.md
+'
+' 说明：交付版 PNG/SVG 按课程示例版式（上层边界类、中层控制类、下层实体类，
+' 底部居中为「访问授权检查」控制类）由 work/make_a02.py 绘制，
+' 本 .puml 描述同一套类、属性、操作与关系，供在 PlantUML 环境中复用与校验。
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam arrowColor #4A6FA5
+skinparam class {
+  BorderColor #4A6FA5
+  ArrowColor #4A6FA5
+  BackgroundColor #FBFDFF
+  HeaderBackgroundColor #DCE9F7
+}
+
+' ===== 边界类（6 个界面） =====
+class "登录 / 注册页\nLoginRegisterUI" as B1 <<boundary>> {
+  用户名、密码
+  注册角色
+  提交登录()
+  提交注册()
+}
+class "个人中心页\nProfileUI" as B2 <<boundary>> {
+  当前用户
+  修改项
+  查看资料()
+  修改资料()
+  修改密码()
+}
+class "用户管理页\nUserAdminUI" as B3 <<boundary>> {
+  查询条件
+  用户列表
+  查询用户()
+  新增用户()
+  编辑用户()
+  启用禁用()
+  重置密码()
+}
+class "医生管理页\nDoctorAdminUI" as B4 <<boundary>> {
+  查询条件
+  医生列表
+  查询医生()
+  新增医生()
+  编辑医生()
+}
+class "医患关系管理页\nRelationAdminUI" as B5 <<boundary>> {
+  医生、老人
+  绑定关系
+  绑定()
+  解绑()
+  查询关系()
+}
+class "我负责的老人页\nDoctorElderUI" as B6 <<boundary>> {
+  当前医生
+  老人列表
+  查看负责老人()
+}
+
+' ===== 控制类 =====
+class "认证控制\nAuthService" as C1 <<control>> {
+  注册()
+  登录()
+  退出登录()
+  查看本人资料()
+  修改本人资料()
+  修改密码()
+}
+class "用户与医生管理控制\nUserAdminService" as C2 <<control>> {
+  分页查询用户()
+  新增用户()
+  编辑用户()
+  启用禁用()
+  重置密码()
+  分页查询医生()
+  新增医生()
+  编辑医生()
+}
+class "医患关系控制\nRelationService" as C3 <<control>> {
+  绑定()
+  解绑()
+  查询关系()
+  查询医生负责的老人()
+}
+class "访问授权检查\nAccessService" as C4 <<control>> {
+  校验登录()
+  校验角色()
+  是否负责老人()
+  断言负责老人()
+  查询负责老人ID列表()
+}
+
+' ===== 实体类 =====
+class "用户账号\nUserAccount" as E1 <<entity>> {
+  用户ID
+  用户名
+  密码哈希
+  姓名
+  手机号
+  角色
+  状态
+  创建时间
+  校验密码()
+  修改资料()
+  修改密码()
+  启用()
+  禁用()
+}
+class "角色\nUserRole" as E4 <<entity>> {
+  ELDER
+  FAMILY
+  DOCTOR
+  ADMIN
+}
+class "账号状态\nAccountStatus" as E5 <<entity>> {
+  ENABLED
+  DISABLED
+}
+class "医患关系\nDoctorElderRelation" as E2 <<entity>> {
+  关系ID
+  医生ID
+  老人ID
+  创建人ID
+  创建时间
+}
+class "家属老人关联\nFamilyElderRelation" as E3 <<entity>> {
+  关联ID
+  家属ID
+  老人ID
+}
+
+' ===== 边界类 → 控制类 =====
+B1 --> C1
+B2 --> C1
+B3 --> C2
+B4 --> C2
+B5 --> C3
+B6 --> C3
+
+' ===== 控制类 → 实体类 =====
+C1 --> E1
+C2 --> E1
+C3 --> E2
+C3 --> E3
+
+' ===== 控制类 → 访问授权检查（校验请求，虚线） =====
+C1 ..> C4
+C2 ..> C4
+C3 ..> C4
+
+' ===== 访问授权检查 → 实体 / 关系 =====
+C4 ..> E5 : 校验状态
+C4 --> E2 : 查询
+
+' ===== 实体类关联 =====
+E1 "1" -- "1" E4 : 具有
+E1 "1" -- "0..*" E2 : 作为医生负责 >
+E1 "1" -- "0..*" E2 : 作为老人被负责 >
+E1 "1" -- "0..*" E3 : 家属关联 >
+
+note bottom of C4
+  B/C/D 模块通过 AccessService 校验
+  医生—老人关系与登录态，不直接访问 user 表。
+end note
+@enduml
