@@ -1,0 +1,119 @@
+@startuml C02_资讯与沟通分析类图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  ArrowColor #334155
+}
+
+class "用户\n（A 模块）" as User {
+  - id : Long
+  - username : String
+  - realName : String
+  - role : String
+  - status : Integer
+}
+
+class "公告 Announcement" as Announcement {
+  - id : Long
+  - title : String
+  - category : AnnouncementCategory
+  - content : String
+  - status : AnnouncementStatus
+  - authorId : Long
+  - viewCount : Integer
+  - publishTime : LocalDateTime
+  - createdAt : LocalDateTime
+  + publish() : void
+  + edit(title, category, content) : void
+  + incrementViewCount() : void
+}
+
+class "会话 ChatSession" as ChatSession {
+  - id : Long
+  - userAId : Long
+  - userBId : Long
+  - lastMessageAt : LocalDateTime
+  - createdAt : LocalDateTime
+  + getPeerId(userId) : Long
+  + touch(time) : void
+}
+
+class "消息 ChatMessage" as ChatMessage {
+  - id : Long
+  - sessionId : Long
+  - senderId : Long
+  - receiverId : Long
+  - msgType : MessageType
+  - content : String
+  - fileUrl : String
+  - duration : Integer
+  - readStatus : Integer
+  - createdAt : LocalDateTime
+  + markRead() : void
+  + summary() : String
+}
+
+class "附件 FileAsset" as FileAsset {
+  - url : String
+  - originalName : String
+  - ext : String
+  - size : Long
+  - uploaderId : Long
+  - createdAt : LocalDateTime
+  + validateType() : boolean
+  + store() : String
+}
+
+class "报告通知 ReportNotice" as ReportNotice {
+  - noticeId : Long
+  - reportId : Long
+  - receiverId : Long
+  - title : String
+  - content : String
+  - sendStatus : SendStatus
+  - readStatus : Integer
+  - retryCount : Integer
+  - createdAt : LocalDateTime
+  + send() : SendStatus
+  + markRead() : void
+}
+
+class "健康报告\n（D 模块）" as Report
+
+enum "公告分类 AnnouncementCategory" as AnnouncementCategory {
+  NOTICE
+  KNOWLEDGE
+}
+
+enum "公告状态 AnnouncementStatus" as AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum "消息类型 MessageType" as MessageType {
+  TEXT
+  IMAGE
+  VOICE
+}
+
+enum "发送状态 SendStatus" as SendStatus {
+  SENT
+  FAILED
+}
+
+User "1" -- "0..*" Announcement : 发布 / 编辑 >
+User "1" -- "0..*" ChatSession : 参与 >
+ChatSession "1" *-- "0..*" ChatMessage : 包含 >
+User "1" -- "0..*" ChatMessage : 发送 / 接收 >
+ChatMessage "0..*" --> "0..1" FileAsset : 引用 >
+User "1" -- "0..*" FileAsset : 上传 >
+User "1" -- "0..*" ReportNotice : 接收 >
+ReportNotice "0..*" --> "1" Report : reportId 关联 >
+Announcement ..> AnnouncementCategory
+Announcement ..> AnnouncementStatus
+ChatMessage ..> MessageType
+ReportNotice ..> SendStatus
+@enduml
