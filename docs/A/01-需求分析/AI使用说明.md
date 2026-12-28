@@ -50,5 +50,5 @@
 
 ---
 
-> 提交/PR 链接：待本阶段文件提交到 `feature/a-user` 并发起 PR 后回填（Issue 编号、提交哈希、PR 链接）。
+> 提交/PR 链接：Issue #5（用户与权限模块需求分析）· PR #6（feature/a-user → develop）· 提交 5ea09f1 → 8ac077f（Word、文档、UML、界面原型），同步 develop 见 3dd8892。https://github.com/q86967438-svg/software5/issues/5 、https://github.com/q86967438-svg/software5/pull/6
 > 姓名/学号：待补。
