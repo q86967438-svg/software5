@@ -1,0 +1,99 @@
+@startuml
+skinparam dpi 220
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam classAttributeFontSize 14
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #41566B
+skinparam classBorderColor #304D62
+skinparam classBackgroundColor white
+skinparam classHeaderBackgroundColor #E6EFF6
+skinparam nodesep 32
+skinparam ranksep 44
+hide circle
+class 健康数据查询页 <<boundary>> {
+ 查询条件
+ 显示数据列表()
+}
+class 趋势分析页 <<boundary>> {
+ 聚合粒度
+ 显示趋势折线()
+}
+class 报告编辑推送页 <<boundary>> {
+ 接收人列表
+ 确认推送()
+}
+class 报告查看页 <<boundary>> {
+ 当前报告
+ 显示报告详情()
+}
+class 健康数据查询控制 <<control>> {
+ 查询记录()
+}
+class 统计分析控制 <<control>> {
+ 统计()
+ 趋势()
+ 异常分析()
+}
+class 报告管理控制 <<control>> {
+ 生成草稿()
+ 发布()
+ 查询可见报告()
+}
+class 报告推送控制 <<control>> {
+ 推送()
+}
+class 访问授权检查 <<control>> {
+ 校验可访问老人()
+ 校验可查看报告()
+}
+class 健康指标记录 <<entity>> {
+ 指标类型
+ 测量值
+ 测量时间
+ 异常标识
+}
+class 指标阈值 <<entity>> {
+ 指标类型
+ 下限
+ 上限
+}
+class 统计结果 <<entity>> {
+ 记录数
+ 平均值
+ 异常率
+ 趋势点列表
+}
+class 健康建议报告 <<entity>> {
+ 报告ID
+ 建议内容
+ 状态
+ 生成摘要()
+ 发布()
+}
+class 报告推送记录 <<entity>> {
+ 接收人ID
+ 推送状态
+ 推送时间
+ 阅读时间
+}
+健康数据查询页 --> 健康数据查询控制
+趋势分析页 --> 统计分析控制
+报告查看页 --> 报告管理控制
+报告编辑推送页 --> 报告管理控制
+报告编辑推送页 --> 报告推送控制
+健康数据查询控制 ..> 访问授权检查
+统计分析控制 ..> 访问授权检查
+报告管理控制 ..> 访问授权检查
+报告推送控制 ..> 访问授权检查
+健康数据查询控制 --> 健康指标记录
+统计分析控制 --> 指标阈值
+统计分析控制 --> 健康指标记录
+统计分析控制 ..> 统计结果
+报告管理控制 .left.> 统计分析控制
+报告管理控制 --> 健康建议报告
+报告推送控制 --> 报告推送记录
+健康建议报告 "1" o-right- "0..*" 报告推送记录 : 推送
+健康建议报告 .left.> 统计结果
+@enduml

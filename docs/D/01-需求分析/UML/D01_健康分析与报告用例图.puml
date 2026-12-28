@@ -1,0 +1,40 @@
+@startuml
+left to right direction
+skinparam dpi 220
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 16
+skinparam ArrowFontSize 13
+skinparam ArrowColor #344955
+skinparam usecaseBackgroundColor #F1F6FA
+skinparam usecaseBorderColor #284762
+skinparam actorBackgroundColor white
+skinparam nodesep 36
+skinparam ranksep 54
+actor 家庭医生 as Doc
+rectangle "健康趋势分析与报告" {
+  usecase "D-UC05\n生成健康建议报告" as U5
+  usecase "D-UC02\n统计健康数据" as U2
+  usecase "D-UC04\n分析异常记录" as U4
+  usecase "D-UC03\n分析健康趋势" as U3
+  usecase "D-UC01\n查询健康数据" as U1
+  usecase "D-UC06\n推送健康报告" as U6
+  usecase "D-UC07\n查看健康报告" as U7
+}
+actor 老人 as Elder
+actor 家属 as Family
+Doc -- U6
+Doc -- U5
+Doc -- U2
+Doc -- U4
+Doc -- U3
+Doc -- U1
+Doc -- U7
+U7 -- Elder
+U7 -- Family
+U5 ..> U2 : <<include>>
+U5 ..> U4 : <<include>>
+U2 ..> U1 : <<include>>
+U3 ..> U1 : <<include>>
+U4 ..> U1 : <<include>>
+@enduml
