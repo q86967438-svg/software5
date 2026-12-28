@@ -1,0 +1,57 @@
+@startuml C01_资讯与沟通用例图
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam usecase {
+  BackgroundColor #F0FDFA
+  BorderColor #0F766E
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #0F172A
+}
+
+actor "管理员" as Admin
+actor "家庭医生" as Doctor
+actor "老人" as Elder
+actor "家属" as Family
+actor "报告推送服务\n（D 模块）" as ReportService
+
+rectangle "社区智慧养老健康监测平台\nC 模块：健康知识、通知公告与医患沟通" {
+  usecase "浏览公告与健康知识\n(C-F01 / C-F02)" as UC1
+  usecase "管理公告\n(C-F03 ~ C-F07)" as UC2
+  usecase "查看联系人与会话\n(C-F08 / C-F12 / C-F13)" as UC3
+  usecase "发送消息（文字/图片/语音）\n(C-F09 ~ C-F11)" as UC4
+  usecase "校验沟通关系\n(A 模块 I-01)" as UC6
+  usecase "上传附件\n(图片/语音)" as UC7
+  usecase "投递报告通知\n(C-F14)" as UC5
+}
+
+Admin --> UC1
+Admin --> UC2
+Doctor --> UC1
+Elder --> UC1
+Family --> UC1
+Doctor --> UC3
+Elder --> UC3
+Family --> UC3
+Doctor --> UC4
+Elder --> UC4
+Family --> UC4
+UC3 ..> UC6 : <<include>>
+UC4 ..> UC6 : <<include>>
+UC4 ..> UC7 : <<include>>
+ReportService --> UC5
+
+note right of UC2
+  包含新建、编辑、发布、删除；
+  草稿仅管理员可见，
+  发布后各登录角色可见。
+end note
+
+note bottom of UC5
+  D 模块确认推送报告时调用；
+  返回发送状态，支持幂等重试。
+end note
+@enduml
