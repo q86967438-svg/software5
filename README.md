@@ -59,6 +59,8 @@ $env:DB_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'MySQL 密码' -A
 
 ## 提交与合并
 
+全组使用 [六个固定分支](CONTRIBUTING.md)。每人五个阶段都在自己的分支上工作，用目录和 PR 标题标记阶段。合并后保留个人分支，下次开始前先同步 develop。
+
 在个人分支完成一项任务后，先检查改动、暂存相关文件并提交，再同步 develop。不要将个人分支直接合并到 main。
 
 ```bash
