@@ -1,0 +1,62 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>全系统 E-R 图（实体与基数，键见关系模式）</color>
+skinparam linetype ortho
+skinparam nodesep 30
+skinparam ranksep 48
+hide empty members
+skinparam classAttributeFontSize 13
+hide methods
+hide stereotypes
+package "A 用户与权限" #F4F8FB {
+entity "user_account\n用户账号" as UA
+entity "user_auth_token\n登录令牌" as UT
+entity "doctor_elder_relation\n医患关系" as DR
+entity "family_elder_relation\n亲属关系" as FR
+}
+package "B 健康监测（补拟）" #F4FAF7 {
+entity "health_profile\n健康档案" as HP
+entity "health_indicator\n指标字典" as HI
+entity "health_device\n模拟设备" as HD
+entity "health_record\n健康记录" as HR
+entity "health_threshold\n阈值规则" as HT
+entity "health_alert\n异常预警" as HAL
+}
+package "C 资讯与沟通" #FBF8F2 {
+entity "announcement\n公告与知识" as AN
+entity "chat_session\n会话" as CS
+entity "chat_message\n消息" as CM
+entity "file_asset\n附件" as FA
+entity "report_notice\n报告通知" as RN
+}
+package "D 趋势分析与报告" #F7F5FB {
+entity "analysis_report\n健康建议报告" as AR
+entity "analysis_report_push\n推送记录" as AP
+entity "analysis_report_read\n首次阅读" as RR
+}
+UA ||--o{ UT : 拥有
+UA ||--o{ DR : 医生
+UA ||--o{ DR : 老人
+UA ||--o{ FR : 家属
+UA ||--o{ FR : 老人
+UA ||--o| HP : 老人档案
+HP ||--o{ HR : 记录
+HI ||--o{ HR : 计量
+HP ||--o{ HT : 个性化阈值
+HI ||--o{ HT : 分量
+HR ||--o| HAL : 触发
+HP ||--o{ HD : 绑定
+HD |o--o{ HR : 上报
+UA ||--o{ AN : 发布
+UA ||--o{ CS : 参与(2)
+CS ||--o{ CM : 包含
+FA |o--o{ CM : 引用
+UA ||--o{ AR : 出具医生
+HP ||--o{ AR : 报告对象
+AR |o--o{ AR : 更正
+AR ||--o{ AP : 逐人推送
+UA ||--o{ AP : 接收人
+AP ||--o| RN : 对应通知
+AR ||--o{ RR : 首次阅读
+UA ||--o{ RR : 阅读人
+@enduml

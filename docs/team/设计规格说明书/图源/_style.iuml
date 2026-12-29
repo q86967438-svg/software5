@@ -1,0 +1,34 @@
+skinparam dpi 170
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 13
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam classBackgroundColor #F7FAFC
+skinparam classBorderColor #345879
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam ActorBackgroundColor #E1EFF8
+skinparam ActorBorderColor #345879
+skinparam BoundaryBackgroundColor #E1EFF8
+skinparam ControlBackgroundColor #E1EFF8
+skinparam EntityBackgroundColor #E1EFF8
+skinparam DatabaseBackgroundColor #E1EFF8
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam SequenceLifeLineBackgroundColor #D4E8EF
+skinparam SequenceLifeLineBorderColor #33637C
+skinparam sequenceMessageAlign center
+skinparam NoteBackgroundColor #FFFBE6
+skinparam NoteBorderColor #B8A96A
+skinparam StateBackgroundColor #E8F2F8
+skinparam StateBorderColor #345879
+skinparam ComponentBackgroundColor #F2F7FB
+skinparam ComponentBorderColor #345879
+skinparam InterfaceBackgroundColor #FFFFFF
+skinparam packageBorderColor #345879
+skinparam nodesep 34
+skinparam ranksep 42
+hide circle

@@ -1,0 +1,38 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>C-UC03 · 发送图片或语音消息</color>
+autonumber
+hide footbox
+actor "老人/家属/医生" as U
+boundary 沟通页 as V
+control FileAssetService as F
+control ChatService as S
+participant "RelationQuery\nGateway（A）" as R
+database "C 数据库\n/上传目录" as DB
+U -> V : 选择图片或录制语音
+activate V
+V -> F : POST /files（multipart）
+activate F
+F -> F : 白名单扩展名\n≤20MB
+F -> DB : UUID 重命名落盘\n插入 file_asset
+F --> V : fileId
+deactivate F
+V -> S : POST 消息\nmsgType、fileId、duration
+activate S
+alt peerId 为本人
+  S --> V : 400
+else 无沟通关系
+  S -> R : canChat(me, peer)
+  S --> V : 403
+else 关系有效
+  S -> R : canChat(me, peer)
+  S -> F : 附件存在、类型匹配\n且上传者为本人
+  S -> DB : 取或建会话\n(min,max) 唯一，冲突重查
+  S -> DB : 同一事务插入消息\n并更新 last_message_at
+  S --> V : MessageVO（readStatus=0）
+end
+deactivate S
+V --> U : 显示已发出
+deactivate V
+note over DB : 接收方进入会话时回写已读；\n打开附件经 /files/{id} 再次鉴权
+@enduml

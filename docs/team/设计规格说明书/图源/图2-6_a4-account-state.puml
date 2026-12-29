@@ -1,0 +1,15 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>账号状态图（UserAccount）</color>
+hide empty description
+state "启用·正常\nENABLED, mustChangePassword=0" as N
+state "启用·须改密\nENABLED, mustChangePassword=1\n仅放行改密、查看本人、退出" as MC
+state "禁用 DISABLED\n登录返回 403，不物理删除" as DIS
+[*] --> N : 自助注册（老人/家属）\n管理员新增
+N --> MC : 管理员重置密码\n/ 撤销全部令牌
+MC --> N : 本人改密成功\n/ 撤销全部令牌
+N --> DIS : 管理员禁用\n/ 撤销全部令牌
+MC --> DIS : 管理员禁用
+DIS --> N : 管理员启用\n（原标记为 0）
+DIS --> MC : 管理员启用\n（原标记为 1）
+@enduml

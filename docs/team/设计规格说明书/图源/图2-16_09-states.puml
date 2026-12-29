@@ -1,0 +1,40 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>报告与推送记录的独立生命周期</color>
+state "健康建议报告" as R {
+ state "草稿 DRAFT" as Draft
+ state "已发布 PUBLISHED" as Pub
+ [*] --> Draft : 有有效记录，固化快照
+ Draft --> Draft : 保存建议 [版本匹配] / 版本加一
+ Draft --> Pub : 发布 [建议非空且版本匹配]
+}
+note right of Pub
+更正时新建草稿并引用原报告。
+原报告保持已发布。
+end note
+state "单个接收人的推送记录" as P {
+ state "待投递 PENDING" as Pending
+ state "失败 FAILED" as Failed
+ state "已送达 SENT" as Sent
+ [*] --> Pending : 已发布报告首次推送
+ Pending --> Failed : 关系失效、投递失败或超时
+ Failed --> Pending : 重试抢占成功
+ Pending --> Sent : 通知服务确认成功
+}
+R -[hidden]down-> P
+@enduml

@@ -1,0 +1,45 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>B-UC02 · 多源上报、设备去重与异常判定（补拟）</color>
+autonumber
+hide footbox
+actor "上报方" as U
+boundary "录入页/\n设备接口" as V
+control "RecordIngest\nService" as S
+participant "AccessService/\nDeviceAuth" as AU
+control "Threshold/\nAbnormalJudge" as J
+database "B 数据库" as DB
+U -> V : 指标、测量时间
+activate V
+V -> S : submit / ingestDevice
+activate S
+alt 用户录入
+  S -> AU : assertAccess(REPORT)
+  S -> S : 按角色定来源\nSELF/FAMILY/DOCTOR
+else 设备上报
+  S -> AU : 校验设备凭证\n与绑定老人
+  S -> DB : 查去重键\ndeviceId+类型+时间
+  opt 已存在
+    S --> V : 原 recordId\nduplicate=true
+  end
+end
+S -> S : 校验单位、精度、范围
+S -> J : 取生效阈值\n个性化优先
+activate J
+J -> J : 按分量判定\n等于边界为正常
+J --> S : isAbnormal、异常分量
+deactivate J
+S -> DB : 同一事务插入记录
+alt 并发唯一键冲突
+  S -> DB : 回查原记录
+  S --> V : duplicate=true
+else 异常
+  S -> DB : 插入预警 PENDING
+  S --> V : recordId、异常
+else 正常
+  S --> V : recordId、正常
+end
+deactivate S
+V --> U : 显示结果
+deactivate V
+@enduml
