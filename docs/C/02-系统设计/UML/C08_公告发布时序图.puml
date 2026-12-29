@@ -1,0 +1,62 @@
+@startuml C08_公告发布时序图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "管理员" as Admin
+participant "AnnouncementController" as Ctrl
+participant "AnnouncementService" as Svc
+participant "AnnouncementMapper" as Mapper
+database "MySQL 8 / H2" as DB
+
+== 新建公告（C-F04） ==
+Admin -> Ctrl : POST /api/message/admin/announcements\n(title, category, content)
+Ctrl -> Ctrl : 参数校验 + 校验 ADMIN 角色
+Ctrl -> Svc : create(currentUser, req)
+Svc -> Mapper : insert(Announcement: status=DRAFT, authorId=adminId, viewCount=0)
+Mapper -> DB : INSERT announcement
+DB --> Mapper : 新公告 id
+Mapper --> Svc : Announcement
+Svc --> Ctrl : AnnouncementVO(status=DRAFT)
+Ctrl --> Admin : ApiResponse.ok(data)（提示「已保存（草稿）」）
+
+== 发布公告（C-F06） ==
+Admin -> Ctrl : POST /api/message/admin/announcements/{id}/publish
+Ctrl -> Ctrl : 校验 ADMIN 角色
+Ctrl -> Svc : publish(id)
+Svc -> Mapper : conditionalPublish(id, now)
+Mapper -> DB : UPDATE announcement\nSET status='PUBLISHED', publish_time=?, updated_at=?\nWHERE id=? AND status='DRAFT' AND deleted=0
+alt 受影响行数 = 1
+  DB --> Mapper : 1
+  Mapper --> Svc : 更新成功
+  Svc -> Mapper : findById(id)
+  Mapper --> Svc : Announcement(status=PUBLISHED)
+  Svc --> Ctrl : AnnouncementVO
+  Ctrl --> Admin : ApiResponse.ok(data)（发布成功）
+else 受影响行数 = 0
+  DB --> Mapper : 0
+  Svc -> Mapper : findByIdAndDeletedFalse(id)
+  alt 公告不存在或已删除
+    Mapper --> Svc : null
+    Svc --> Ctrl : 404 公告不存在
+  else 已发布（含并发重复发布）
+    Mapper --> Svc : Announcement(status=PUBLISHED)
+    Svc --> Ctrl : 400 该公告已发布
+  end
+  Ctrl --> Admin : ApiResponse.error(status, message)
+end
+
+== 编辑 / 删除（C-F05 / C-F07） ==
+Admin -> Ctrl : PUT /admin/announcements/{id} 或 DELETE /admin/announcements/{id}
+Ctrl -> Svc : update(id, req) 或 delete(id)
+Svc -> Mapper : updateContent / markDeleted(deleted=1, updatedAt=now)
+Mapper -> DB : UPDATE announcement
+Svc --> Ctrl : AnnouncementVO / void
+Ctrl --> Admin : ApiResponse.ok(data)
+
+note over Svc, DB
+  所有查询显式过滤 deleted = 0（ADR-C-04）；
+  重复发布不覆盖 publish_time；删除为逻辑删除。
+end note
+@enduml

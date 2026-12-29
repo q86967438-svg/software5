@@ -1,0 +1,62 @@
+@startuml C07_消息发送时序图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "用户\n（医生/老人/家属）" as User
+participant "ChatController" as Ctrl
+participant "ChatService" as Svc
+participant "FileAssetService" as FileSvc
+participant "RelationQueryGateway\n（A AccessService）" as Rel
+participant "ChatSessionMapper" as SS
+participant "ChatMessageMapper" as SM
+database "MySQL 8 / H2" as DB
+
+User -> Ctrl : POST /api/message/conversations/{peerId}/messages\n(msgType, content / fileUrl / duration)
+Ctrl -> Ctrl : 参数校验；从认证上下文取 currentUser
+Ctrl -> Svc : sendMessage(currentUser, peerId, req)
+
+alt peerId == currentUser.id
+  Svc --> Ctrl : 400 不能给自己发送消息
+else 沟通关系不存在
+  Svc -> Rel : isDoctorOf / isFamilyOf 等关系校验
+  Rel --> Svc : false
+  Svc --> Ctrl : 403 无权与该用户沟通
+else 存在合法沟通关系
+  Svc -> Rel : isDoctorOf / isFamilyOf
+  Rel --> Svc : true
+  alt msgType = TEXT
+    Svc -> Svc : 校验 content 非空白（纯文本）
+  else msgType = IMAGE 或 VOICE
+    Svc -> FileSvc : validateOwnedAsset(currentUser, fileUrl, msgType)
+    FileSvc --> Svc : 附件存在/类型匹配/上传者合法
+    Svc -> Svc : VOICE 校验 duration 为正整数
+  end
+  Svc -> SS : selectByUsers(minId, maxId)
+  SS -> DB : SELECT chat_session
+  alt 会话不存在
+    Svc -> SS : insert(session)
+    SS -> DB : INSERT chat_session
+    alt 并发唯一键冲突
+      DB --> SS : DuplicateKeyException
+      Svc -> SS : 重查会话
+      SS -> DB : SELECT chat_session
+    end
+  end
+  SS --> Svc : session
+  Svc -> SM : insert(message: readStatus=0, createdAt=now)
+  SM -> DB : INSERT chat_message
+  Svc -> SS : updateLastMessageAt(sessionId, now)
+  SS -> DB : UPDATE chat_session
+  Svc --> Ctrl : MessageVO
+  Ctrl --> User : ApiResponse.ok(data)
+end
+
+note over Svc, DB
+  事务边界（ADR-C-03）：
+  sendMessage 使用单个数据库事务；
+  插入消息 + 更新 chat_session.last_message_at 原子提交，
+  任一步失败整体回滚，不产生孤儿消息。
+end note
+@enduml

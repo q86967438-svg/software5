@@ -1,0 +1,175 @@
+@startuml C06_资讯与沟通设计类图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam classAttributeIconSize 0
+skinparam nodesep 22
+skinparam ranksep 38
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  ArrowColor #334155
+}
+hide empty members
+
+package "service（服务接口）" {
+  interface "AnnouncementService" as AnnouncementService {
+    + listPublished(category, keyword, page, size)
+    + getDetail(id, currentUser)
+    + create(currentUser, req) : AnnouncementVO
+    + update(id, req) : AnnouncementVO
+    + publish(id) : AnnouncementVO
+    + delete(id)
+    + incrementViewCount(id)
+  }
+  interface "ChatService" as ChatService {
+    + listContacts(currentUser)
+    + listMessages(currentUser, peerId, page, size)
+    + sendMessage(currentUser, peerId, req) : MessageVO
+    + markRead(currentUser, peerId) : int
+    + countUnread(currentUser) : long
+  }
+  interface "FileAssetService" as FileAssetService {
+    + upload(currentUser, file) : FileAssetVO
+    + findByUrl(url) : FileAsset
+    + validateOwnedAsset(currentUser, url, msgType)
+  }
+  interface "ReportNoticeService" as ReportNoticeService {
+    + sendReportNotice(command) : ReportNoticeResult
+    + listMyNotices(currentUser, page, size)
+    + markRead(currentUser, noticeId)
+    + countUnread(currentUser) : long
+  }
+}
+
+package "integration（跨模块端口）" {
+  interface "RelationQueryGateway" as RelationQueryGateway {
+    + listElderIdsOfDoctor(doctorId)
+    + listElderIdsOfFamily(familyId)
+    + listDoctorIdsOfElder(elderId)
+    + listFamilyIdsOfElder(elderId)
+    + isDoctorOf(doctorId, elderId) : boolean
+    + isFamilyOf(familyId, elderId) : boolean
+    + findUserBriefs(userIds) : Map
+  }
+}
+
+package "entity（实体类）" {
+  class "Announcement\n公告与健康知识" as Announcement {
+    - id : Long
+    - title : String
+    - category : AnnouncementCategory
+    - content : String
+    - status : AnnouncementStatus
+    - authorId : Long
+    - viewCount : Integer
+    - publishTime : LocalDateTime
+    - createdAt / updatedAt : LocalDateTime
+    - deleted : Integer
+    + publish(now)
+    + edit(title, category, content, now)
+    + markDeleted(now)
+  }
+
+  class "ChatSession\n双人会话" as ChatSession {
+    - id : Long
+    - userAId / userBId : Long
+    - lastMessageAt : LocalDateTime
+    - createdAt / updatedAt : LocalDateTime
+    + getPeerId(userId) : Long
+    + touch(now)
+    + contains(userId) : boolean
+  }
+
+  class "ChatMessage\n聊天消息" as ChatMessage {
+    - id : Long
+    - sessionId : Long
+    - senderId / receiverId : Long
+    - msgType : MessageType
+    - content : String
+    - fileUrl : String
+    - duration : Integer
+    - readStatus : Integer
+    - readAt : LocalDateTime
+    - createdAt : LocalDateTime
+    + markRead(now)
+    + summary() : String
+  }
+
+  class "FileAsset\n附件元数据" as FileAsset {
+    - id : Long
+    - url : String
+    - originalName : String
+    - ext : String
+    - size : Long
+    - uploaderId : Long
+    - createdAt : LocalDateTime
+    + validateType() : boolean
+    + validateSize() : boolean
+  }
+
+  class "ReportNotice\n报告通知" as ReportNotice {
+    - id : Long
+    - noticeType : NoticeType
+    - reportId : Long
+    - elderId / receiverId : Long
+    - title : String
+    - content : String
+    - sendStatus : SendStatus
+    - failReason : String
+    - readStatus : Integer
+    - retryCount : Integer
+    - sentAt / readAt : LocalDateTime
+    - createdAt / updatedAt : LocalDateTime
+    + markRead(now)
+    + markFailed(reason)
+    + markSent(now)
+  }
+}
+
+package "enums（枚举）" {
+  enum "AnnouncementCategory" as AnnouncementCategory {
+    NOTICE
+    KNOWLEDGE
+  }
+  enum "AnnouncementStatus" as AnnouncementStatus {
+    DRAFT
+    PUBLISHED
+  }
+  enum "MessageType" as MessageType {
+    TEXT
+    IMAGE
+    VOICE
+  }
+  enum "SendStatus" as SendStatus {
+    SENT
+    FAILED
+  }
+  enum "NoticeType" as NoticeType {
+    HEALTH_REPORT
+  }
+}
+
+AnnouncementService --> Announcement : 管理
+ChatService --> ChatSession : 获取/更新
+ChatService --> ChatMessage : 发送/已读
+ChatService --> FileAssetService : 附件校验
+ChatService ..> RelationQueryGateway : 关系/联系人
+FileAssetService --> FileAsset : 保存/校验
+ReportNoticeService --> ReportNotice : 投递/已读
+ReportNoticeService ..> RelationQueryGateway : 接收人校验
+
+ChatSession "1" *-- "0..*" ChatMessage : 包含 >
+ChatMessage "0..*" ..> "0..1" FileAsset : file_url 引用 >
+
+Announcement ..> AnnouncementCategory
+Announcement ..> AnnouncementStatus
+ChatMessage ..> MessageType
+ReportNotice ..> NoticeType
+ReportNotice ..> SendStatus
+
+note bottom of AnnouncementService
+  各 Mapper 继承 MyBatis-Plus BaseMapper<T>，
+  复杂 SQL 显式编写；Controller 仅做协议适配，
+  不在此图展开。
+end note
+@enduml
