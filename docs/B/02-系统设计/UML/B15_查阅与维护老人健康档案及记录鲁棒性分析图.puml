@@ -1,0 +1,59 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam arrowColor #35564f
+skinparam actorBorderColor #35564f
+skinparam boundaryBorderColor #35564f
+skinparam controlBorderColor #35564f
+skinparam entityBorderColor #35564f
+left to right direction
+title B15 查阅与维护老人健康档案及记录鲁棒性分析图（B-UC01）
+
+actor "老人 / 家属" as User
+actor "家庭医生" as Doc
+boundary "档案 / 记录页面\nP-B06 / P-B04" as PageUI
+boundary "医生工作台\nP-B05" as WBUI
+control "HealthProfileService" as PSvc
+control "HealthRecordService" as RSvc
+control "DoctorWorkbenchService" as WSvc
+control "AccessService\n(A 模块 MI-01)" as Access
+control "RelationQueryService\n(A 模块 MI-02)" as Rel
+entity "ElderlyProfile\n(health_profile)" as Profile
+entity "HealthRecord\n(health_record)" as Record
+entity "HealthAlert\n(health_alert)" as Alert
+
+User --> PageUI : 1: 查看档案 / 查询记录
+Doc --> PageUI : 1: 查看 / 编辑档案、查询 / 核实记录
+Doc --> WBUI : 2: 打开医生工作台
+
+PageUI --> PSvc : 1.1: 读取 / 编辑档案
+PageUI --> RSvc : 2.1: 查询记录 / 核实记录
+WBUI --> WSvc : 2.2: 加载工作台
+
+PSvc --> Access : 1.1.1: check(\nPROFILE_READ / PROFILE_WRITE)
+PSvc --> Profile : 1.1.2: 读取 / 更新档案
+RSvc --> Access : 2.1.1: check(\nRECORD_READ / RECORD_VERIFY)
+RSvc --> Record : 2.1.2: 查询；核实仅更新核实字段
+RSvc --> Alert : 2.1.3: 读取关联预警状态（只读）
+WSvc --> Access : 2.2.1: requireDoctor(user)
+WSvc --> Rel : 2.2.2: listResponsibleElders(doctorId)
+WSvc --> Profile : 2.2.3: 读取档案摘要
+WSvc --> Record : 2.2.4: 读取最近记录摘要
+WSvc --> Alert : 2.2.5: 读取预警计数与摘要
+
+note bottom of PageUI
+  参与者只与边界交互，边界不直连实体；
+  Controller 薄层（路由、参数校验与统一响应封装）图中省略。
+end note
+note bottom of Access
+  每次访问校验，不缓存（MI-01）；
+  仅负责医生可编辑档案、核实记录，其他角色 403。
+end note
+note bottom of WSvc
+  仅聚合当前负责老人（MI-02）；
+  无负责老人返回空列表；不向 C 模块发送通知。
+end note
+@enduml

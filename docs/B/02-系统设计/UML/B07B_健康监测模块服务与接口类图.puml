@@ -1,0 +1,100 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam classBorderColor #35564f
+skinparam classBackgroundColor #ffffff
+skinparam arrowColor #35564f
+hide circle
+title B07B 健康监测模块服务与跨模块接口类图
+
+package "跨模块契约（同进程调用，具体名称待 A/D 确认）" {
+  class CurrentUser <<A 当前用户上下文 MI-07>> {
+    + userId : Long
+    + role : Role
+    + mustChangePassword : boolean
+  }
+
+  interface AccessService <<A 模块 MI-01>> {
+    + check(user : CurrentUser, elderlyId : Long, operation : HealthOperation) : void
+    + requireDoctor(user : CurrentUser) : void
+  }
+
+  interface RelationQueryService <<A 模块 MI-02>> {
+    + listResponsibleElders(doctorId : Long) : List<ElderBrief>
+    + listBoundElders(familyId : Long) : List<ElderBrief>
+  }
+
+  interface HealthRecordReadService <<api 供 D MI-03>> {
+    + readAllForStatistics(caller, elderlyId, types, startDate, endDate) : List<HealthRecordSnapshot>
+    + pageForStatistics(caller, elderlyId, types, startDate, endDate, page, size) : PageResult<HealthRecordSnapshot>
+  }
+
+  interface ThresholdReadService <<api 供 D MI-04>> {
+    + readEffectiveThresholds(caller, elderlyId, type) : List<EffectiveThreshold>
+  }
+}
+
+package "service（应用服务与事务编排）" {
+  class HealthProfileService {
+    + getProfile(user, elderlyId) : ProfileView
+    + updateProfile(user, elderlyId, req) : ProfileView
+    + ensureProfile(elderlyId) : void
+    + listBoundElders(user) : List<ElderBrief>
+  }
+
+  class HealthRecordService {
+    + createManualRecord(user, elderlyId, req) : RecordView
+    + reportFromDevice(req) : DeviceReportResponse
+    + verifyRecord(user, recordId) : RecordView
+    + pageRecords(user, elderlyId, query) : PageResult<RecordView>
+    + readAllForStatistics(caller, elderlyId, types, startDate, endDate) : List<HealthRecordSnapshot>
+    + pageForStatistics(caller, elderlyId, types, startDate, endDate, page, size) : PageResult<HealthRecordSnapshot>
+  }
+
+  class HealthThresholdService {
+    + getThresholds(user, elderlyId) : ThresholdListResponse
+    + saveThresholds(user, elderlyId, type, req) : ThresholdListResponse
+    + restoreDefaults(user, elderlyId, type) : ThresholdListResponse
+    + loadEffectiveMap(elderlyId, type) : Map<ThresholdComponent, HealthThreshold>
+    + readEffectiveThresholds(caller, elderlyId, type) : List<EffectiveThreshold>
+  }
+
+  class HealthAlertService {
+    + pageAlerts(user, query) : PageResult<AlertSummaryView>
+    + getAlert(user, alertId) : AlertDetailView
+    + markViewed(user, alertId) : AlertDetailView
+    + handle(user, alertId, req) : AlertDetailView
+    + ignore(user, alertId, req) : AlertDetailView
+    + createForRecord(recordId, now) : HealthAlert
+  }
+
+  class DoctorWorkbenchService {
+    + getWorkbench(user) : WorkbenchView
+  }
+
+  class DeviceAuthService {
+    + authenticate(deviceId, rawToken) : HealthDevice
+    + checkBinding(device, elderlyId) : void
+  }
+}
+
+' ---- 跨模块契约实现与依赖 ----
+HealthRecordService ..|> HealthRecordReadService
+HealthThresholdService ..|> ThresholdReadService
+
+HealthProfileService ..> AccessService : MI-01
+HealthProfileService ..> RelationQueryService : MI-02
+HealthRecordService ..> AccessService : MI-01
+HealthThresholdService ..> AccessService : MI-01
+HealthAlertService ..> AccessService : MI-01
+HealthRecordService ..> CurrentUser : 当前用户
+HealthThresholdService ..> CurrentUser : 当前用户
+HealthAlertService ..> CurrentUser : 当前用户
+DoctorWorkbenchService ..> AccessService : requireDoctor
+DoctorWorkbenchService ..> RelationQueryService : MI-02
+HealthRecordService --> HealthThresholdService : 读取生效阈值
+HealthRecordService --> HealthAlertService : 异常生成预警
+
+@enduml

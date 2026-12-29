@@ -1,0 +1,67 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam arrowColor #35564f
+skinparam actorBorderColor #35564f
+skinparam boundaryBorderColor #35564f
+skinparam controlBorderColor #35564f
+skinparam entityBorderColor #35564f
+title B16 阈值设置与处理异常预警鲁棒性分析图（B-UC03）
+
+actor "家庭医生" as Doc
+boundary "阈值设置页 P-B07" as ThrUI
+boundary "预警列表 / 详情页 P-B08" as AlertUI
+control "HealthThresholdController" as TCtrl
+control "HealthThresholdService" as TSvc
+control "HealthAlertController" as ACtrl
+control "HealthAlertService" as ASvc
+control "AccessService\n(A 模块 MI-01)" as Access
+entity "HealthThreshold\n(health_threshold)" as Thr
+entity "HealthAlert\n(health_alert)" as Alert
+entity "HealthRecord\n(health_record，只读)" as Rec
+entity "Indicator\n(指标枚举口径)" as Ind
+
+Doc --> ThrUI : 1: 查看 / 设置阈值、恢复默认
+Doc --> AlertUI : 2: 查看预警、填写意见并处理或忽略
+
+ThrUI --> TCtrl : 1.1: GET / PUT / DELETE 阈值
+TCtrl --> TSvc : 1.1.1: 读取 / 保存 / 恢复默认
+TSvc --> Access : 1.1.2: check(\nTHRESHOLD_READ / THRESHOLD_WRITE)
+TSvc --> Ind : 1.1.3: 校验分量、精度、上下限
+TSvc --> Thr : 1.1.4: 事务删插个性化阈值行
+
+AlertUI --> ACtrl : 2.1: 列表 / 详情 / 查看 / 处理 / 忽略
+ACtrl --> ASvc : 2.1.1: 查询 / 标记已查看 / 处理 / 忽略
+ASvc --> Access : 2.1.2: check(ALERT_READ / HANDLE)\n/ requireDoctor(user)
+ASvc --> Alert : 2.1.3: 查询与条件更新状态
+ASvc --> Rec : 2.1.4: 读取原始记录（只读）
+
+note bottom of ThrUI
+  阈值保存 / 恢复默认仅对后续新记录生效；
+  不重算、不改写历史 health_record（见 B10、B11）；
+  400/403/404 经 Controller 返回提示。
+end note
+note bottom of AlertUI
+  预警列表按负责老人筛选（MI-02）；
+  打开详情自动调用 /view（幂等）；
+  意见 1～500 字，非法状态或并发冲突返回 409；
+  终态只读，页面提示刷新后重试。
+end note
+note right of Access
+  仅负责医生可访问阈值与预警；
+  老人、家属、管理员及非负责医生返回 403；
+  每次访问校验，不缓存。
+end note
+note bottom of ASvc
+  PENDING → VIEWED → HANDLED / IGNORED；
+  终态不可回退；处理/忽略仅更新 health_alert，
+  不修改原始健康记录（见 B11）。
+end note
+note bottom of Ind
+  Indicator 为代码枚举元数据，
+  不单独建表（见 B07、B13）。
+end note
+@enduml
