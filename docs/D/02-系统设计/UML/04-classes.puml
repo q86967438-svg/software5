@@ -1,0 +1,83 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>D 模块设计类图</color>
+hide circle
+skinparam classAttributeFontSize 13
+class AnalysisController <<boundary>> {
+ - trends : TrendService
+ - reports : ReportService
+ - pushes : PushService
+ + query(filter: QueryFilter) : StatisticalResult[]
+ + create(command: DraftCommand) : HealthReport
+ + push(id: Long, receivers: Set<Long>) : ReportPushRecord[]
+}
+class TrendService <<control>> {
+ - health : HealthQueryService
+ + analyze(filter: QueryFilter) : StatisticalResult[]
+ + snapshot(filter: QueryFilter) : Snapshot
+}
+class ReportService <<control>> {
+ - mapper : ReportMapper
+ + create(filter: QueryFilter, originalId: Long) : HealthReport
+ + saveDraft(id: Long, advice: String, version: int) : int
+ + publish(id: Long, version: int) : void
+ + open(id: Long) : HealthReport
+}
+class PushService <<control>> {
+ - mapper : PushMapper
+ + deliver(id: Long, recipients: Set<Long>) : ReportPushRecord[]
+ + retry(id: Long, recipients: Set<Long>) : ReportPushRecord[]
+}
+class StatisticalResult <<value>> {
+ + component : String
+ + validCount : long
+ + avg : BigDecimal
+ + abnormalRate : BigDecimal
+ + changeRate : BigDecimal
+}
+class HealthReport <<entity>> {
+ - reportId : Long
+ - doctorId : Long
+ - elderlyId : Long
+ - version : int
+ - status : ReportStatus
+ + saveDraft(advice: String) : void
+ + publish() : void
+}
+class ReportPushRecord <<entity>> {
+ - receiverId : Long
+ - attempts : int
+ - pushStatus : PushStatus
+ + markSent(noticeId: Long) : void
+ + markFailed(reason: String) : void
+}
+class ReportRead <<entity>> {
+ - readerId : Long
+ - firstReadAt : LocalDateTime
+}
+AnalysisController --> TrendService
+AnalysisController --> ReportService
+AnalysisController --> PushService
+ReportService ..> TrendService : 生成快照
+TrendService ..> StatisticalResult
+ReportService ..> HealthReport
+ReportService ..> ReportRead
+PushService ..> ReportPushRecord
+HealthReport "1" -- "0..*" ReportPushRecord : 投递记录
+HealthReport "1" -- "0..*" ReportRead : 首次阅读
+@enduml

@@ -1,0 +1,54 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>D-UC03 · 打开报告与首次阅读</color>
+autonumber
+hide footbox
+skinparam SequenceLifeLineBackgroundColor #D4E8EF
+skinparam SequenceLifeLineBorderColor #33637C
+actor 访问者 as U
+boundary 报告详情页 as V
+control ReportService as D
+database "D 数据库" as DB
+participant "A 授权" as A
+U -> V : 从通知或报告列表打开
+V -> D : open(id)
+activate V
+activate D
+D -> DB : 查询报告归属、状态与出具人
+break 报告不存在
+ D --> V : 404
+ V --> U : 显示结果
+end
+D -> A : MI-01 校验身份及当前关系
+opt 家属
+ D -> DB : 检查本人是否有 SENT 记录
+end
+alt 出具医生且当前负责
+ D --> V : 报告和接收人送达、阅读情况
+ V --> U : 显示结果
+else 本人或有权家属，且已发布
+ D -> DB : 首次插入阅读记录，重复打开保留原值
+ D --> V : 报告快照与建议
+ V --> U : 显示结果
+else 其他情况
+ D --> V : 403，不写阅读记录
+ V --> U : 显示结果
+end
+deactivate D
+deactivate V
+@enduml
