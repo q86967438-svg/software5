@@ -1,0 +1,107 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>C 资讯与沟通模块设计类图</color>
+skinparam nodesep 22
+skinparam ranksep 34
+class AnnouncementController <<boundary>> {
+ + listPublished(AnnQuery) : PageResult
+ + detail(Long) : AnnouncementVO
+ + create(AnnRequest) : AnnouncementVO
+ + publish(Long) : void
+ + delete(Long) : void
+}
+class ChatController <<boundary>> {
+ + contacts() : List<ContactVO>
+ + messages(Long, PageQuery) : PageResult
+ + send(Long, MessageSendRequest) : MessageVO
+ + markRead(Long) : int
+}
+class FileController <<boundary>> {
+ + upload(MultipartFile) : FileVO
+ + download(Long) : Resource
+}
+class ReportNoticeController <<boundary>> {
+ + myNotices(PageQuery) : PageResult
+ + markRead(Long) : void
+}
+class AnnouncementService <<control>> {
+ + publish(CurrentUser, Long) : void
+ + incrementView(Long) : void
+}
+class ChatService <<control>> {
+ + send(CurrentUser, Long, MessageSendRequest) : MessageVO
+ + markRead(CurrentUser, Long) : int
+ + countUnread(CurrentUser) : long
+}
+class FileAssetService <<control>> {
+ + upload(CurrentUser, MultipartFile) : FileAsset
+ + checkReadable(CurrentUser, Long) : FileAsset
+}
+interface ReportNoticeService <<control>> {
+ + deliver(ReportNoticeCommand) : ReportNoticeResult
+ + markRead(CurrentUser, Long) : void
+}
+interface RelationQueryGateway {
+ + canChat(Long, Long) : boolean
+ + listContacts(CurrentUser) : List<UserBrief>
+ + isReportReceiver(Long, Long) : boolean
+}
+class Announcement <<entity>> {
+ - id : Long
+ - category : AnnCategory
+ - title : String
+ - status : AnnStatus
+ - viewCount : int
+ - publishTime : LocalDateTime
+ - deleted : boolean
+}
+class ChatSession <<entity>> {
+ - id : Long
+ - userAId : Long
+ - userBId : Long
+ - lastMessageAt : LocalDateTime
+}
+class ChatMessage <<entity>> {
+ - id : Long
+ - senderId : Long
+ - receiverId : Long
+ - msgType : MessageType
+ - content : String
+ - fileId : Long
+ - duration : Integer
+ - readStatus : int
+}
+class FileAsset <<entity>> {
+ - id : Long
+ - storageName : String
+ - ext : String
+ - sizeBytes : long
+ - uploaderId : Long
+}
+class ReportNotice <<entity>> {
+ - id : Long
+ - reportId : Long
+ - pushRecordId : Long
+ - receiverId : Long
+ - summary : String
+ - sendStatus : SendStatus
+ - readStatus : int
+}
+AnnouncementController --> AnnouncementService
+ChatController --> ChatService
+FileController --> FileAssetService
+ReportNoticeController --> ReportNoticeService
+ChatService ..> FileAssetService
+ChatService ..> RelationQueryGateway
+ReportNoticeService ..> RelationQueryGateway
+FileAssetService ..> RelationQueryGateway
+AnnouncementService ..> Announcement
+ChatService ..> ChatSession
+ChatSession "1" *-- "0..*" ChatMessage : 包含
+ChatMessage "0..*" --> "0..1" FileAsset : 引用
+ReportNoticeService ..> ReportNotice
+note bottom of RelationQueryGateway
+  由 A 的 AccessService 适配实现；
+  C 不直接查询 A 的表
+end note
+@enduml

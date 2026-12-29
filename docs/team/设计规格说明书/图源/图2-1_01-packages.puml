@@ -1,0 +1,39 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>系统逻辑架构 · 包依赖</color>
+skinparam packageStyle rectangle
+package "com.eldercare" {
+ package "analysis\n趋势与报告" as D #D9F3EB
+ package "health\n档案与监测" as B
+ package "message\n资讯与沟通" as C
+ package "user\n身份与授权" as A
+ package "common\n响应与异常处理" as K #E2ECFA
+}
+D ..> B : MI-03 / 04
+D ..> C : MI-05
+D ..> A : MI-01 / 02
+B ..> A : 访问校验
+C ..> A : 访问校验
+A ..> K
+B ..> K
+C ..> K
+D ..> K
+legend bottom
+虚线箭头由调用方指向依赖包。跨包调用只使用服务接口。
+endlegend
+@enduml

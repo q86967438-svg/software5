@@ -1,0 +1,59 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>D-UC03 · 逐人投递与失败重试</color>
+autonumber
+hide footbox
+skinparam SequenceLifeLineBackgroundColor #D4E8EF
+skinparam SequenceLifeLineBorderColor #33637C
+actor 医生 as U
+boundary 推送弹窗 as V
+control PushService as D
+participant "A 授权" as A
+database "D 数据库" as DB
+participant "C 通知" as C
+U -> V : 推送或重试指定接收人
+V -> D : deliver / retry
+activate V
+activate D
+D -> A : MI-01 校验负责关系
+D -> DB : 核对出具人和报告状态
+break 无权或未发布
+ D --> V : 403 或 409
+ V --> U : 显示结果
+end
+D -> A : MI-02 获取候选人
+loop 逐一处理去重后的接收人
+ D -> DB : 首次插入或抢占 FAILED，提交 PENDING
+ alt 已完成或其他请求处理中
+ DB --> D : 复用状态，不重复调用
+ else 取得本次发送权
+ D -> A : 重验医生和接收人关系
+ alt 关系失效
+ D -> DB : 记录 FAILED 和原因
+ else 关系有效
+ D -> C ++ : MI-05 传推送 ID、报告 ID、接收人和脱敏摘要
+ C --> D -- : 返回通知 ID 及状态，或超时
+ D -> DB : 按尝试序号写 SENT 或 FAILED
+ end
+ end
+end
+D --> V : 返回逐人结果，仅失败项可重试
+V --> U : 显示结果
+deactivate D
+deactivate V
+@enduml

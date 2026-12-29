@@ -1,0 +1,117 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>B 健康监测模块设计类图（据需求补拟，待 B 核验）</color>
+skinparam nodesep 22
+skinparam ranksep 36
+class HealthRecordController <<boundary>> {
+ + submit(RecordSubmitRequest) : RecordResultVO
+ + verify(Long) : void
+ + page(RecordQuery) : PageResult
+}
+class DeviceReportController <<boundary>> {
+ + report(DeviceReportRequest) : DeviceResultVO
+}
+class ThresholdAlertController <<boundary>> {
+ + saveThreshold(ThresholdRequest) : List
+ + restoreDefault(Long, IndicatorType) : void
+ + handleAlert(Long, AlertActionRequest) : AlertVO
+}
+class RecordIngestService <<control>> {
+ + submit(CurrentUser, RecordSubmitRequest) : RecordResultVO
+ + ingestDevice(DeviceReportRequest) : DeviceResultVO
+ + verify(CurrentUser, Long) : void
+}
+class AbnormalJudge <<control>> {
+ + judge(type, measure, rules) : JudgeResult
+}
+class ThresholdService <<control>> {
+ + effective(Long, IndicatorType) : List
+ + save(CurrentUser, ThresholdRequest) : List
+ + restoreDefault(CurrentUser, Long, type) : void
+}
+class AlertService <<control>> {
+ + createFor(HealthRecord) : HealthAlert
+ + markViewed(CurrentUser, Long) : void
+ + handle(CurrentUser, Long, action, note) : HealthAlert
+}
+class DeviceAuthService <<control>> {
+ + verify(deviceId, token) : HealthDevice
+}
+interface HealthQueryService <<control>> {
+ + readAll(RecordFilter) : List<RecordDTO>
+ + aggregate(RecordFilter, Granularity) : List<AggDTO>
+ + page(RecordQuery) : PageResult
+ + currentThresholds(Long, IndicatorType) : List
+}
+class HealthProfile <<entity>> {
+ - elderlyId : Long
+ - gender : String
+ - birthDate : LocalDate
+ - medicalHistory : String
+ - allergy : String
+ - emergencyContact : String
+}
+class HealthRecord <<entity>> {
+ - id : Long
+ - elderlyId : Long
+ - indicatorType : IndicatorType
+ - systolic : Integer
+ - diastolic : Integer
+ - valueNum : BigDecimal
+ - measuredAt : LocalDateTime
+ - source : DataSource
+ - deviceId : String
+ - isAbnormal : boolean
+ - abnormalComponents : String
+}
+class HealthThreshold <<entity>> {
+ - elderlyId : Long
+ - indicatorType : IndicatorType
+ - component : Component
+ - lowerLimit : BigDecimal
+ - upperLimit : BigDecimal
+ + contains(BigDecimal) : boolean
+}
+class HealthAlert <<entity>> {
+ - recordId : Long
+ - status : AlertStatus
+ - handleNote : String
+ + markViewed() : void
+ + handle(String) : void
+ + ignore(String) : void
+}
+class HealthDevice <<entity>> {
+ - deviceId : String
+ - elderlyId : Long
+ - tokenHash : String
+ - status : String
+}
+class HealthIndicator <<entity>> {
+ - indicatorType : IndicatorType
+ - unit : String
+ - scale : int
+ - validMin : BigDecimal
+ - validMax : BigDecimal
+}
+HealthRecordController --> RecordIngestService
+DeviceReportController --> RecordIngestService
+ThresholdAlertController --> ThresholdService
+ThresholdAlertController --> AlertService
+RecordIngestService ..> DeviceAuthService
+RecordIngestService ..> ThresholdService
+RecordIngestService ..> AbnormalJudge
+RecordIngestService ..> AlertService : 异常时
+DeviceAuthService ..> HealthDevice
+ThresholdService ..> HealthThreshold
+ThresholdService -[hidden]down- AbnormalJudge
+AlertService -[hidden]down- DeviceAuthService
+DeviceReportController -[hidden]down- HealthQueryService
+HealthQueryService ..> HealthRecord
+HealthProfile "1" -- "0..*" HealthRecord : 记录
+HealthProfile "1" -- "0..*" HealthThreshold : 个性化阈值
+HealthIndicator "1" -- "0..*" HealthRecord
+HealthRecord "1" -- "0..1" HealthAlert : 触发
+RecordIngestService ..> HealthRecord
+AlertService ..> HealthAlert
+
+@enduml

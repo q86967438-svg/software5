@@ -1,0 +1,105 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>A 用户与权限模块设计类图</color>
+skinparam nodesep 22
+skinparam ranksep 34
+skinparam classAttributeFontSize 13
+class AuthController <<boundary>> {
+ + login(LoginRequest) : LoginResultVO
+ + refresh(RefreshRequest) : LoginResultVO
+ + logout() : void
+ + me() : CurrentUserVO
+}
+class AdminUserController <<boundary>> {
+ + listUsers(UserQuery) : PageResult
+ + createUser(UserCreateRequest) : UserVO
+ + updateStatus(Long, AccountStatus) : void
+ + resetPassword(Long) : void
+}
+class RelationAdminController <<boundary>> {
+ + bind(RelationBindRequest) : RelationVO
+ + unbind(RelationType, Long, Long) : void
+ + listMyElderly(PageQuery) : PageResult
+}
+class AuthService <<control>> {
+ + register(RegisterRequest) : UserVO
+ + login(LoginRequest) : LoginResultVO
+ + changePassword(CurrentUser, PasswordChangeRequest) : void
+}
+class UserAdminService <<control>> {
+ + createAccount(UserCreateRequest) : UserVO
+ + changeStatus(Long, AccountStatus) : void
+ + resetPassword(Long) : void
+}
+class RelationService <<control>> {
+ + bindDoctor(Long, Long, Long) : RelationVO
+ + bindFamily(Long, Long, Long) : RelationVO
+ + unbind(RelationType, Long, Long) : void
+}
+class TokenService <<control>> {
+ + issue(Long) : TokenPair
+ + resolveAccess(String) : CurrentUser
+ + rotateRefresh(String) : TokenPair
+ + revokeCurrent(String) : void
+ + revokeAll(Long) : void
+}
+class AuthInterceptor <<control>> {
+ + preHandle(req, resp, handler) : boolean
+}
+class PasswordHasher {
+ + hash(String) : String
+ + matches(String, String) : boolean
+}
+interface AccessService <<control>> {
+ + assertAccess(CurrentUser, Long, AccessOp) : void
+ + isDoctorOf(Long, Long) : boolean
+ + isFamilyOf(Long, Long) : boolean
+ + listElderlyIdsOfDoctor(Long) : List<Long>
+ + listReportCandidates(Long) : List<UserBrief>
+ + findUserBriefs(Collection<Long>) : Map
+}
+class UserAccount <<entity>> {
+ - id : Long
+ - username : String
+ - passwordHash : String
+ - role : Role
+ - status : AccountStatus
+ - mustChangePassword : boolean
+ + isEnabled() : boolean
+}
+class UserAuthToken <<entity>> {
+ - userId : Long
+ - accessTokenHash : String
+ - accessExpiresAt : LocalDateTime
+ - refreshTokenHash : String
+ - refreshExpiresAt : LocalDateTime
+}
+class DoctorElderRelation <<entity>> {
+ - doctorId : Long
+ - elderlyId : Long
+ - createdBy : Long
+}
+class FamilyElderRelation <<entity>> {
+ - familyId : Long
+ - elderlyId : Long
+ - createdBy : Long
+}
+AuthController --> AuthService
+AdminUserController --> UserAdminService
+RelationAdminController --> RelationService
+AuthService ..> PasswordHasher
+AuthService ..> TokenService
+UserAdminService ..> TokenService : revokeAll
+AuthInterceptor ..> TokenService : 每次请求
+TokenService ..> UserAuthToken
+UserAdminService ..> UserAccount
+RelationService ..> DoctorElderRelation
+RelationService ..> FamilyElderRelation
+AccessService ..> DoctorElderRelation
+AccessService ..> FamilyElderRelation
+UserAccount "1" -- "0..*" UserAuthToken : 会话
+UserAccount "1" -- "0..*" DoctorElderRelation : 医生/老人
+UserAccount "1" -- "0..*" FamilyElderRelation : 家属/老人
+UserAuthToken -[hidden]down- RelationAdminController
+AuthInterceptor -[hidden]down- AccessService
+@enduml

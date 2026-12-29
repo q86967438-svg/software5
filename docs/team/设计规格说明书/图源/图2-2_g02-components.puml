@@ -1,0 +1,34 @@
+@startuml
+!include _style.iuml
+skinparam nodesep 24
+skinparam ranksep 38
+title <color:#163C60>全组构件图 · 模块构件与服务接口</color>
+skinparam componentStyle uml2
+node "浏览器" as BR {
+  [Vue 3 单页应用\nElement Plus · ECharts] as FE
+}
+actor "模拟设备" as DEV
+node "Spring Boot 3 应用（模块化单体）" as APP {
+  [D 分析与报告\nanalysis] as D
+  [B 健康监测\nhealth] as B
+  [C 资讯与沟通\nmessage] as C
+  [A 用户与权限\nuser] as A
+  [K 公共框架\ncommon] as K
+}
+database "MySQL 8\neldercare" as DB
+folder "上传目录" as FS
+
+FE --> A : /api/** JSON\nMI-07 鉴权
+DEV --> B : 设备凭证上报
+D ..> B : MI-03/04
+D ..> C : MI-05
+D ..> A : MI-01/02
+B ..> A : MI-01/02
+C ..> A : MI-01/02
+A ..> K
+B ..> K
+C ..> K
+D ..> K
+K --> DB : Mapper·JDBC
+C --> FS : MI-06
+@enduml

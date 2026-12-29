@@ -1,0 +1,53 @@
+@startuml
+!include _style.iuml
+title <color:#163C60>A-UC01 · 登录、受保护请求与令牌刷新</color>
+autonumber
+hide footbox
+actor 用户 as U
+boundary 登录页 as V
+control AuthService as S
+control TokenService as T
+control AuthInterceptor as I
+database "A 数据库" as DB
+U -> V : 输入用户名、密码
+activate V
+V -> S : POST /auth/login
+activate S
+S -> DB : 按用户名查账号
+alt 不存在或密码错
+  S --> V : 401 用户名或密码错误
+else 已禁用
+  S --> V : 403 账号已禁用
+else 通过
+  S -> T : issue(userId)
+  activate T
+  T -> DB : 插入令牌行\n只存 SHA-256 摘要
+  T --> S : 令牌对
+  deactivate T
+  S --> V : 访问 2h / 刷新 7d
+end
+deactivate S
+V --> U : 进入首页
+deactivate V
+U -> I : /api/** + Bearer
+activate I
+I -> DB : 查摘要、有效期、账号
+alt 无效或已撤销
+  I --> U : 401
+else 须改密
+  I --> U : 403（仅放行改密等）
+else 有效
+  I -> I : 写 CurrentUserContext
+  I --> U : 放行业务接口
+end
+deactivate I
+U -> S : POST /auth/refresh
+activate S
+S -> T : rotateRefresh
+activate T
+T -> DB : 条件更新同一行\n旧刷新令牌作废
+T --> S : 新令牌对
+deactivate T
+S --> U : 返回
+deactivate S
+@enduml
