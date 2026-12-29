@@ -1,0 +1,41 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>本地联调部署图</color>
+node "开发机 · 127.0.0.1" {
+ node "浏览器" {
+ artifact "Vue 3 应用" as ui
+ }
+ node "Node.js · 5173" {
+ artifact "Vite 开发服务器" as v
+ }
+ node "JVM · 8095" {
+ artifact "Spring Boot 3 应用" as app #D9F3EB
+ database "H2 内存库\ndev 配置" as h
+ }
+ node "MySQL 服务 · 默认 3306" {
+ database "eldercare\nmysql 配置" as db
+ }
+}
+ui --> v : 页面资源与 /api 请求
+v --> app : 转发 /api
+app --> h : JDBC · 默认
+app --> db : JDBC · 切换配置后
+note bottom of db
+两种数据源择一使用，数据库凭据由环境变量提供。
+end note
+@enduml

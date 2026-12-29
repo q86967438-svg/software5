@@ -1,0 +1,42 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>系统构件与服务接口</color>
+component "Vue 3 单页应用\nElement Plus · ECharts" as ui #D9F3EB
+package "Spring Boot 3 应用" {
+ component "REST 控制器\n/api/{模块}" as api
+ component "D 分析与报告" as d #D9F3EB
+ component "A 身份与关系" as a
+ component "B 健康监测" as b
+ component "C 消息通知" as c
+ component "各模块 Mapper · MyBatis-Plus" as m
+}
+database "eldercare" as db
+ui --> api : HTTP / JSON
+api --> d
+api --> a
+api --> b
+api --> c
+d --> a : 授权与候选人
+d --> b : 指标与阈值
+d --> c : 投递通知
+a --> m
+b --> m
+c --> m
+d --> m
+m --> db : JDBC
+@enduml

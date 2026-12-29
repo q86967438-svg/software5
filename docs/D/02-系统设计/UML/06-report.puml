@@ -1,0 +1,70 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>D-UC02 · 生成、保存和发布报告</color>
+autonumber
+hide footbox
+skinparam SequenceLifeLineBackgroundColor #D4E8EF
+skinparam SequenceLifeLineBorderColor #33637C
+actor 医生 as U
+boundary 报告编辑页 as V
+control ReportService as R
+participant "A 授权" as A
+control TrendService as T
+database "D 报告表" as DB
+U -> V : 选择分析条件，申请生成
+V -> R : create(filter)
+activate V
+activate R
+R -> A : 校验当前负责关系
+break 无权访问
+ R --> V : 403
+ V --> U : 显示结果
+end
+R -> T ++ : snapshot(filter)
+T --> R -- : 统计、异常及阈值快照
+break 无有效记录
+ R --> V : 400，不生成报告
+ V --> U : 显示结果
+end
+R -> DB : 插入 DRAFT，version = 0
+R --> V : 报告 ID 与版本
+V --> U : 显示结果
+deactivate R
+deactivate V
+loop 保存建议或发布
+ U -> V : 提交操作、报告 ID 与版本
+ V -> R : saveDraft / publish
+ activate V
+ activate R
+ R -> A : 重验关系，并核对出具医生
+ alt 无权操作
+ R --> V : 403
+ V --> U : 显示结果
+ else 发布时已保存建议为空
+ R --> V : 400
+ V --> U : 显示结果
+ else 允许更新
+ R -> DB ++ : 按 ID、DRAFT 和版本更新，版本加一
+ DB --> R -- : 受影响行数
+ R --> V : 一行返回新版本，零行返回 409
+ V --> U : 显示结果
+ end
+deactivate R
+deactivate V
+end
+@enduml

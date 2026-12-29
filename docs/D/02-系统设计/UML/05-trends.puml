@@ -1,0 +1,51 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>D-UC01 · 查询与趋势分析</color>
+autonumber
+hide footbox
+skinparam SequenceLifeLineBackgroundColor #D4E8EF
+skinparam SequenceLifeLineBorderColor #33637C
+actor 医生 as U
+boundary 查询页 as V
+control TrendService as D
+participant "A 授权" as A
+participant "B 指标服务" as B
+U -> V : 选择老人、日期、指标与粒度
+V -> D : 查询明细或统计
+activate V
+activate D
+D -> A : MI-01 校验当前负责关系
+alt 无权访问
+ D --> V : 403，停止读取
+else 校验通过
+ alt 明细请求
+ D -> B ++ : MI-03 按时间和记录 ID 分页
+ B --> D -- : 当前页与总数
+ else 统计请求
+ D -> B ++ : MI-03 本期及上期全部有效记录
+ B --> D -- : 数值、时间、异常标识与分量
+ D -> B ++ : MI-04 当前分量阈值
+ B --> D -- : 阈值或空
+ D -> D : 分组统计、比较上期、合并连续异常日
+ end
+ D --> V : 明细或统计结果
+ V --> U : 显示结果，空集提示无数据
+end
+deactivate D
+deactivate V
+@enduml
