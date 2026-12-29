@@ -1,0 +1,61 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName Microsoft YaHei
+skinparam defaultFontSize 15
+skinparam defaultTextAlignment center
+skinparam ArrowColor #365573
+skinparam classAttributeIconSize 0
+skinparam classAttributeFontSize 14
+skinparam classHeaderBackgroundColor #DCEAF8
+skinparam BackgroundColor white
+skinparam ParticipantBackgroundColor #E1EFF8
+skinparam ParticipantBorderColor #345879
+skinparam SequenceGroupBackgroundColor #F2F7FB
+skinparam sequenceMessageAlign center
+skinparam nodesep 38
+skinparam ranksep 46
+title <color:#163C60>D 模块实体关系与外部引用</color>
+hide circle
+hide methods
+entity "用户（A）" as U {
+ * user_id : BIGINT <<PK>>
+}
+entity "健康建议报告" as R #D9F3EB {
+ * report_id : BIGINT <<PK>>
+ --
+ * elderly_id : BIGINT
+ * doctor_id : BIGINT
+ corrects_report_id : BIGINT <<FK>>
+ * stat_snapshot : TEXT
+ * threshold_snapshot : TEXT
+}
+entity "报告推送记录" as P {
+ * id : BIGINT <<PK>>
+ --
+ * report_id : BIGINT <<FK>>
+ * receiver_id : BIGINT
+ notice_id : BIGINT
+}
+entity "首次阅读" as V {
+ * report_id : BIGINT <<PK,FK>>
+ * reader_id : BIGINT <<PK>>
+ --
+ * first_read_at : DATETIME(3)
+}
+entity "报告通知（C）" as N {
+ * notice_id : BIGINT <<PK>>
+ * push_record_id : BIGINT <<UK>>
+}
+U ||..o{ R : 老人
+U ||..o{ R : 出具医生
+R |o--o{ R : 原报告与更正
+R ||--o{ P : 推送
+R ||--o{ V : 阅读
+U ||..o{ P : 接收人
+U ||..o{ V : 阅读人
+P ||..o| N : 投递
+legend bottom
+实线为模块内外键，虚线为跨模块逻辑引用。
+endlegend
+@enduml
