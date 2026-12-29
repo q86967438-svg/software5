@@ -1,0 +1,52 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam arrowColor #35564f
+skinparam actorBorderColor #35564f
+skinparam boundaryBorderColor #35564f
+skinparam controlBorderColor #35564f
+skinparam entityBorderColor #35564f
+title B13 多源指标上报与异常判定鲁棒性分析图（B-UC02 人工录入路径）
+
+actor "老人 / 家属 / 家庭医生" as User
+boundary "录入表单\nP-B02 / P-B03 / P-B06" as UI
+control "HealthRecordController" as Ctrl
+control "AccessService\n(A 模块 MI-01)" as Access
+control "HealthRecordService" as RecSvc
+control "HealthThresholdService" as ThrSvc
+control "HealthAlertService" as AlertSvc
+entity "Indicator\n(指标枚举口径)" as Ind
+entity "HealthRecord\n(health_record)" as Rec
+entity "HealthThreshold\n(health_threshold)" as Thr
+entity "HealthAlert\n(health_alert)" as Alert
+
+User --> UI : 1: 填写指标类型、数值、测量时间并保存
+UI --> Ctrl : 2: 提交 POST /api/health/elders/{elderlyId}/records
+Ctrl --> Access : 2.1: check(currentUser, elderlyId,\nRECORD_WRITE)
+Ctrl --> RecSvc : 2.2: createManualRecord(currentUser,\nelderlyId, request)
+RecSvc --> Ind : 2.2.1: validate(类型、结构、精度、范围)
+RecSvc --> ThrSvc : 2.2.2: loadEffectiveMap(elderlyId,\nindicatorType)
+ThrSvc --> Thr : 2.2.2.1: 查询个性化阈值，\n缺失分量回退默认
+RecSvc --> Rec : 2.2.3: judge(thresholds)\n保存 isAbnormal / abnormalComponents / directions
+RecSvc --> AlertSvc : 2.2.4: [isAbnormal=true]\ncreateForRecord(recordId, now)
+AlertSvc --> Alert : 2.2.4.1: INSERT status=PENDING
+
+note right of Access
+  A 模块 MI-01 同进程接口；
+  每次访问调用，不缓存。
+end note
+note bottom of UI
+  参与者只与边界对象交互，边界不直接访问实体；
+  403/400 与 RecordView 经 Controller 返回表单（见 B08）。
+end note
+note bottom of Ind
+  Indicator 为代码枚举元数据，
+  不单独建表（见 B07）。
+end note
+note bottom of RecSvc
+  读取阈值、判定、health_record 写入与异常时
+  health_alert(PENDING) 写入在同一事务完成；
+  阈值修改不重算历史（见 B08、B11）。
+end note
+@enduml

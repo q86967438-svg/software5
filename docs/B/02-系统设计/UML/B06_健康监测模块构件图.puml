@@ -1,0 +1,95 @@
+@startuml
+skinparam shadowing false
+skinparam componentStyle rectangle
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam componentBackgroundColor #f7faf9
+skinparam componentBorderColor #557a72
+skinparam nodeBorderColor #35564f
+skinparam nodeBackgroundColor #fbfcfc
+skinparam databaseBackgroundColor #eef5f3
+skinparam arrowColor #35564f
+title B06 健康监测模块构件图（进程内协作与外部边界）
+
+node "浏览器端（老人 / 家属 / 家庭医生）" as BROWSER {
+  [健康首页 / 录入 / 代报 / 记录查询] as UI_BASE
+  [医生工作台 / 档案 / 阈值 / 预警] as UI_DOC
+}
+
+node "测试 / 模拟设备端" as TESTER {
+  [设备模拟页\nP-B09 / P-B10\n仅开发联调] as UI_DEV
+  [模拟可穿戴设备\nHTTP + JSON] as DEVICE
+}
+
+node "前端工程（Vue 3 + Element Plus + ECharts）" as FRONTEND {
+  [frontend/src/api/health.js] as API_JS
+  [views/health 页面与组件] as VIEWS
+}
+
+node "后端单体进程（Spring Boot 3，com.eldercare.health）" as BACKEND {
+  [REST Controllers\n/api/health] as CTRL
+  [ProfileService] as PS
+  [RecordService] as RS
+  [ThresholdService] as TS
+  [AlertService] as AS
+  [WorkbenchService] as WS
+  [DeviceAuthService] as DAS
+  [HealthRecordReadService\nThresholdReadService\n（api 包）] as BAPI
+}
+
+node "A 用户与权限模块" as A {
+  [AccessService\nMI-01] as A1
+  [RelationQueryService\nMI-02] as A2
+}
+
+node "D 趋势分析与报告模块" as D {
+  [D 分析 / 报告服务] as DSVC
+}
+
+database "MySQL 8 / H2\nhealth_profile / health_record\nhealth_threshold / health_alert / health_device" as DB
+
+UI_BASE --> VIEWS
+UI_DOC --> VIEWS
+VIEWS --> API_JS
+API_JS --> CTRL : Bearer 令牌\n/api/health
+UI_DEV --> DEVICE : 填写脱敏示例报文
+DEVICE --> CTRL : 设备端点\n/api/health/device/reports\n（设备凭证，无用户令牌）
+
+CTRL --> PS
+CTRL --> RS
+CTRL --> TS
+CTRL --> AS
+CTRL --> WS
+CTRL --> DAS
+
+PS --> A1
+RS --> A1
+RS --> TS
+RS --> AS : 异常时生成预警
+TS --> A1
+AS --> A1
+WS --> A1
+WS --> A2
+
+PS --> DB
+RS --> DB
+TS --> DB
+AS --> DB
+WS --> DB
+DAS --> DB
+
+D --> BAPI : MI-03 / MI-04\n同进程只读调用
+BAPI ..> RS : 实现
+BAPI ..> TS : 实现
+
+note right of CTRL
+  除设备上报外均需 Bearer 令牌；
+  设备上报走独立设备凭证校验。
+end note
+
+note bottom of AS
+  保存异常记录时与记录同事务创建
+  PENDING 预警；处理/忽略条件更新，
+  不修改原始健康记录。
+end note
+@enduml

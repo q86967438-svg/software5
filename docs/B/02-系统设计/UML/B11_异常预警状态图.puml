@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+skinparam stateBackgroundColor #f7faf9
+skinparam stateBorderColor #35564f
+skinparam arrowColor #35564f
+hide empty description
+title B11 异常预警（HealthAlert）状态图
+
+state "PENDING\n待处理" as PENDING
+state "VIEWED\n已查看" as VIEWED
+state "HANDLED\n已处理（终态）" as HANDLED
+state "IGNORED\n已忽略（终态）" as IGNORED
+
+[*] --> PENDING : 异常健康记录保存事务内创建\ncreateForRecord(recordId, now)
+PENDING --> VIEWED : 打开详情 / 标记已查看\nmarkViewed()\n（幂等；已终态时保持原状态）
+VIEWED --> HANDLED : handle(note, doctorId, now)\n处理意见必填 1..500
+VIEWED --> IGNORED : ignore(note, doctorId, now)\n处理意见必填 1..500
+HANDLED --> [*]
+IGNORED --> [*]
+
+note right of PENDING
+  不能从 PENDING 直接处理或忽略：
+  先 markViewed() 变为 VIEWED；
+  直接调用 handle/ignore 返回 409。
+end note
+
+note bottom of VIEWED
+  条件更新：UPDATE ... WHERE id=? AND status='VIEWED'；
+  并发处理仅一个请求成功，其余返回 409。
+  处理/忽略只更新预警，不改原始健康记录。
+end note
+
+note bottom of HANDLED
+  HANDLED 与 IGNORED 为终态，不可回退；
+  终态再次处理/忽略返回 409；
+  处理意见 handleNote、处理人 handledBy、处理时间 handledAt 留痕。
+end note
+@enduml

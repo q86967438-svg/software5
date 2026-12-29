@@ -1,0 +1,116 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam linetype ortho
+skinparam classBorderColor #35564f
+skinparam classBackgroundColor #ffffff
+skinparam arrowColor #35564f
+hide circle
+title B12 健康监测模块 E-R 图（局部逻辑模型）
+
+entity "HEALTH_PROFILE\n老人健康档案" as PROFILE {
+  * elderly_id : BIGINT <<PK>>
+  --
+  gender : VARCHAR(16)
+  birth_date : DATE
+  medical_history : VARCHAR(1000)
+  allergy : VARCHAR(1000)
+  emergency_contact : VARCHAR(200)
+  updated_by : BIGINT
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+
+entity "HEALTH_RECORD\n健康记录" as RECORD {
+  * id : BIGINT <<PK, AUTO_INCREMENT>>
+  --
+  * elderly_id : BIGINT <<FK>>
+  * indicator_type : VARCHAR(32)
+  systolic : INT
+  diastolic : INT
+  value_num : DECIMAL(8,1)
+  * measured_at : DATETIME
+  * source : VARCHAR(16)
+  recorder_id : BIGINT
+  device_id : VARCHAR(64) <<FK>>
+  * is_abnormal : BOOLEAN
+  abnormal_components : VARCHAR(64)
+  abnormal_directions : VARCHAR(64)
+  * verified : BOOLEAN
+  verified_by : BIGINT
+  verified_at : DATETIME
+  created_at : DATETIME
+}
+
+entity "HEALTH_THRESHOLD\n阈值规则" as THRESHOLD {
+  * id : BIGINT <<PK, AUTO_INCREMENT>>
+  elderly_id : BIGINT <<FK, 默认行为 NULL>>
+  * indicator_type : VARCHAR(32)
+  * component : VARCHAR(16)
+  * lower_limit : DECIMAL(8,1)
+  * upper_limit : DECIMAL(8,1)
+  * is_default : BOOLEAN
+  updated_by : BIGINT
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+
+entity "HEALTH_ALERT\n异常预警" as ALERT {
+  * id : BIGINT <<PK, AUTO_INCREMENT>>
+  * record_id : BIGINT <<FK, UK>>
+  * status : VARCHAR(16)
+  handle_note : VARCHAR(500)
+  handled_by : BIGINT
+  handled_at : DATETIME
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+
+entity "HEALTH_DEVICE\n可穿戴设备绑定（支撑表）" as DEVICE {
+  * device_id : VARCHAR(64) <<PK>>
+  * elderly_id : BIGINT <<FK>>
+  * token_hash : CHAR(64)
+  * status : VARCHAR(16)
+  * bound_at : DATETIME
+  created_at : DATETIME
+  updated_at : DATETIME
+}
+
+entity "A · USER_ACCOUNT\n用户账号（逻辑引用，不在 B 库表）" as USER {
+  * id : BIGINT <<PK>>
+  role : VARCHAR(16)
+}
+
+PROFILE ||--o{ RECORD : 拥有
+PROFILE ||--o{ THRESHOLD : 个性化配置
+RECORD ||--o| ALERT : 触发（0..1）
+DEVICE ||--o{ RECORD : 上报
+USER ||..o| PROFILE : 账号 ID = 档案 ID\n跨模块逻辑引用，无物理 FK
+
+note right of THRESHOLD
+  elderly_id 为 NULL 且 is_default=TRUE：系统默认阈值行（每分量 1 条）；
+  elderly_id 非空且 is_default=FALSE：某老人的个性化阈值行；
+  UNIQUE(elderly_id, indicator_type, component)；
+  CHECK lower_limit < upper_limit。
+end note
+
+note right of RECORD
+  设备幂等唯一键 UK(device_id, indicator_type, measured_at)；
+  手工记录 device_id 为 NULL，不受该唯一键限制；
+  CHECK 约束保证血压双值/单值结构与来源-录入人结构一致。
+end note
+
+note left of ALERT
+  UNIQUE(record_id)：一条异常记录至多 1 条预警；
+  status ∈ {PENDING, VIEWED, HANDLED, IGNORED}；
+  查询医生可见预警时经 record_id 关联到健康记录取得 elderlyId，
+  不冗余 elderly_id，避免与记录不一致。
+end note
+
+note bottom of USER
+  B 的 recorder_id、verified_by、updated_by、handled_by 与 elderly_id
+  仅作跨模块逻辑引用：由 A 的 AccessService / 当前用户上下文保证归属，
+  B 不建到 A 表的物理外键，也不直接查询 A 表。
+end note
+@enduml

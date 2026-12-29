@@ -1,0 +1,174 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam classBorderColor #35564f
+skinparam classBackgroundColor #ffffff
+skinparam arrowColor #35564f
+hide circle
+title B07 健康监测模块领域类图（实体、值对象与枚举）
+
+package "domain / entity（领域实体与值对象）" {
+  class ElderlyProfile <<entity>> {
+    - elderlyId : Long
+    - gender : String
+    - birthDate : LocalDate
+    - medicalHistory : String
+    - allergy : String
+    - emergencyContact : String
+    - updatedBy : Long
+    - updatedAt : LocalDateTime
+    - createdAt : LocalDateTime
+    + update(gender, birthDate, medicalHistory, allergy, emergencyContact, updatedBy, now) : void
+  }
+
+  enum Indicator <<enumeration>> {
+    BLOOD_PRESSURE_SYSTOLIC
+    BLOOD_PRESSURE_DIASTOLIC
+    BLOOD_GLUCOSE
+    HEART_RATE
+    WEIGHT
+    SPO2
+    - indicatorType : IndicatorType
+    - component : ThresholdComponent
+    - unit : String
+    - precision : int
+    - validMin : BigDecimal
+    - validMax : BigDecimal
+    + validate(value : BigDecimal) : void
+    + {static} componentsOf(type : IndicatorType) : List<Indicator>
+    + {static} of(type : IndicatorType, component : ThresholdComponent) : Indicator
+  }
+
+  class HealthRecord <<entity>> {
+    - id : Long
+    - elderlyId : Long
+    - indicatorType : IndicatorType
+    - systolic : Integer
+    - diastolic : Integer
+    - valueNum : BigDecimal
+    - measuredAt : LocalDateTime
+    - source : RecordSource
+    - recorderId : Long
+    - deviceId : String
+    - isAbnormal : Boolean
+    - abnormalComponents : Set<ThresholdComponent>
+    - abnormalDirections : Map<ThresholdComponent, AbnormalDirection>
+    - verified : Boolean
+    - verifiedBy : Long
+    - verifiedAt : LocalDateTime
+    - createdAt : LocalDateTime
+    + judge(thresholds : Map<ThresholdComponent, HealthThreshold>) : AbnormalEvaluation
+    + markAbnormal(eval : AbnormalEvaluation) : void
+    + verify(doctorId : Long, now : LocalDateTime) : void
+  }
+
+  class HealthThreshold <<entity>> {
+    - id : Long
+    - elderlyId : Long
+    - indicatorType : IndicatorType
+    - component : ThresholdComponent
+    - lowerLimit : BigDecimal
+    - upperLimit : BigDecimal
+    - isDefault : Boolean
+    - updatedBy : Long
+    - updatedAt : LocalDateTime
+    + contains(value : BigDecimal) : boolean
+    + validateRange() : void
+  }
+
+  class HealthAlert <<entity>> {
+    - id : Long
+    - recordId : Long
+    - status : AlertStatus
+    - handleNote : String
+    - handledBy : Long
+    - handledAt : LocalDateTime
+    - createdAt : LocalDateTime
+    - updatedAt : LocalDateTime
+    + markViewed() : boolean
+    + handle(note : String, doctorId : Long, now : LocalDateTime) : void
+    + ignore(note : String, doctorId : Long, now : LocalDateTime) : void
+  }
+
+  class HealthDevice <<entity，支撑表>> {
+    - deviceId : String
+    - elderlyId : Long
+    - tokenHash : String
+    - status : DeviceStatus
+    - boundAt : LocalDateTime
+    + isEnabled() : boolean
+  }
+
+  class AbnormalEvaluation <<value object>> {
+    + isAbnormal : boolean
+    + components : Set<ThresholdComponent>
+    + directions : Map<ThresholdComponent, AbnormalDirection>
+  }
+}
+
+package "enums（枚举字典）" {
+  enum IndicatorType <<enumeration>> {
+    BLOOD_PRESSURE
+    BLOOD_GLUCOSE
+    HEART_RATE
+    WEIGHT
+    SPO2
+  }
+
+  enum ThresholdComponent <<enumeration>> {
+    SYSTOLIC
+    DIASTOLIC
+    SINGLE
+  }
+
+  enum RecordSource <<enumeration>> {
+    SELF
+    FAMILY
+    DOCTOR
+    DEVICE
+  }
+
+  enum AlertStatus <<enumeration>> {
+    PENDING
+    VIEWED
+    HANDLED
+    IGNORED
+  }
+
+  enum AbnormalDirection <<enumeration>> {
+    HIGH
+    LOW
+  }
+
+  enum DeviceStatus <<enumeration>> {
+    ENABLED
+    DISABLED
+  }
+}
+
+' ---- 领域实体关系 ----
+ElderlyProfile "1" -- "0..*" HealthRecord : 拥有
+ElderlyProfile "1" -- "0..*" HealthThreshold : 个性化阈值\n（默认行 elderlyId 为空）
+HealthRecord "1" -- "0..1" HealthAlert : 触发
+HealthDevice "1" -- "0..*" HealthRecord : 上报
+Indicator "1" -- "0..*" HealthThreshold : 定义分量上下限
+Indicator "1" -- "0..*" HealthRecord : 定义数值口径
+HealthRecord ..> AbnormalEvaluation : judge() 产生
+
+note bottom of AbnormalEvaluation
+  components 按固定顺序保存：SYSTOLIC、DIASTOLIC 或 SINGLE；
+  directions 仅取 HIGH / LOW；等于上下限时该分量正常。
+end note
+
+note bottom of HealthRecord
+  原始健康记录不提供修改/删除；
+  核实只更新 verified / verifiedBy / verifiedAt 元数据。
+end note
+
+note bottom of HealthAlert
+  状态只能 PENDING → VIEWED → HANDLED / IGNORED；
+  终态不可回退，处理/忽略意见必填，不改原始记录。
+end note
+@enduml
