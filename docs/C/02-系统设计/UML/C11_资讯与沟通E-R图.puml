@@ -1,0 +1,120 @@
+@startuml C11_资讯与沟通E-R图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam linetype ortho
+hide circle
+
+entity "announcement\n公告与健康知识" as announcement {
+  * id : BIGINT <<PK>>
+  --
+  * title : VARCHAR(120)
+  * category : VARCHAR(20) <<NOTICE/KNOWLEDGE>>
+  * content : TEXT
+  * status : VARCHAR(20) <<DRAFT/PUBLISHED>>
+  * author_id : BIGINT <<逻辑FK→A user>>
+  * view_count : INT
+  publish_time : DATETIME
+  * created_at : DATETIME
+  * updated_at : DATETIME
+  * deleted : TINYINT
+  --
+  INDEX idx_announcement_list\n(status, deleted, category, created_at)
+}
+
+entity "chat_session\n双人会话" as chat_session {
+  * id : BIGINT <<PK>>
+  --
+  * user_a_id : BIGINT <<逻辑FK→A user>>
+  * user_b_id : BIGINT <<逻辑FK→A user>>
+  last_message_at : DATETIME
+  * created_at : DATETIME
+  * updated_at : DATETIME
+  --
+  UK (user_a_id, user_b_id)
+  CHECK user_a_id < user_b_id
+  INDEX idx_chat_session_last_message\n(last_message_at)
+}
+
+entity "chat_message\n聊天消息" as chat_message {
+  * id : BIGINT <<PK>>
+  --
+  * session_id : BIGINT <<FK→chat_session>>
+  * sender_id : BIGINT <<逻辑FK→A user>>
+  * receiver_id : BIGINT <<逻辑FK→A user>>
+  * msg_type : VARCHAR(10) <<TEXT/IMAGE/VOICE>>
+  content : TEXT
+  file_url : VARCHAR(500)
+  duration : INT
+  * read_status : TINYINT
+  read_at : DATETIME
+  * created_at : DATETIME
+  --
+  INDEX idx_chat_message_session_time\n(session_id, created_at, id)
+  INDEX idx_chat_message_receiver_read\n(receiver_id, read_status)
+  INDEX idx_chat_message_unread_session\n(session_id, receiver_id, read_status)
+}
+
+entity "file_asset\n附件元数据" as file_asset {
+  * id : BIGINT <<PK>>
+  --
+  * url : VARCHAR(500) <<UK>>
+  * original_name : VARCHAR(255)
+  * ext : VARCHAR(20)
+  * size : BIGINT
+  * uploader_id : BIGINT <<逻辑FK→A user>>
+  * created_at : DATETIME
+  --
+  INDEX idx_file_asset_uploader\n(uploader_id, created_at)
+}
+
+entity "report_notice\n报告通知" as report_notice {
+  * id : BIGINT <<PK>>
+  --
+  * notice_type : VARCHAR(20) <<HEALTH_REPORT>>
+  * report_id : BIGINT <<逻辑FK→D report>>
+  * elder_id : BIGINT <<逻辑FK→A user>>
+  * receiver_id : BIGINT <<逻辑FK→A user>>
+  * title : VARCHAR(120)
+  * content : VARCHAR(500)
+  * send_status : VARCHAR(20) <<SENT/FAILED>>
+  fail_reason : VARCHAR(255)
+  * read_status : TINYINT
+  * retry_count : INT
+  sent_at : DATETIME
+  read_at : DATETIME
+  * created_at : DATETIME
+  * updated_at : DATETIME
+  --
+  UK (report_id, receiver_id)
+  INDEX idx_report_notice_receiver_time\n(receiver_id, created_at)
+  INDEX idx_report_notice_receiver_read\n(receiver_id, read_status)
+}
+
+entity "用户（A 模块）\nuser_account" as user_ext <<外部模块>> {
+  * id : BIGINT <<PK>>
+  username : VARCHAR
+  name : VARCHAR
+  role : VARCHAR <<ELDER/FAMILY/DOCTOR/ADMIN>>
+}
+
+entity "健康报告（D 模块）\nhealth_report" as report_ext <<外部模块>> {
+  * id : BIGINT <<PK>>
+  elder_id : BIGINT
+  status : VARCHAR
+}
+
+chat_session ||--o{ chat_message : "包含 1 : 0..*"
+file_asset ||..o{ chat_message : "url = file_url\n逻辑引用"
+user_ext ||..o{ announcement : "author_id"
+user_ext ||..o{ chat_session : "user_a_id / user_b_id"
+user_ext ||..o{ chat_message : "sender_id / receiver_id"
+user_ext ||..o{ file_asset : "uploader_id"
+user_ext ||..o{ report_notice : "receiver_id / elder_id"
+report_ext ||..o{ report_notice : "report_id"
+
+note bottom of announcement
+  author_id 为逻辑外键，不建物理外键；
+  所有跨模块引用由 Service 调用 A 的 AccessService
+  或用户摘要查询后写入，避免跨模块 DDL 顺序耦合。
+end note
+@enduml

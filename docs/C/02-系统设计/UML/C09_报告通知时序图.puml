@@ -1,0 +1,54 @@
+@startuml C09_报告通知时序图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam sequenceMessageAlign center
+autonumber
+
+participant "D 模块\n报告推送服务" as D
+participant "C 模块\nReportNoticeService\n（同进程 Java Bean）" as C
+participant "RelationQueryGateway\n（A AccessService）" as Rel
+participant "ReportNoticeMapper" as Mapper
+database "MySQL 8 / H2" as DB
+
+D -> C : sendReportNotice(ReportNoticeCommand:\nreportId, elderId, receiverId, title, summary, noticeType)
+C -> C : 校验参数必填/长度；noticeType 默认 HEALTH_REPORT
+C -> Rel : 校验接收人：receiverId == elderId 或 isFamilyOf(receiverId, elderId)
+Rel --> C : 允许 / 拒绝
+alt 接收人无权限
+  C --> D : 抛 403（不泄露报告内容）
+else 参数非法
+  C --> D : 抛 400
+else 接收人合法
+  C -> Mapper : findByReportAndReceiver(reportId, receiverId)
+  Mapper -> DB : SELECT report_notice
+  DB --> Mapper : 结果
+  alt 已存在且 send_status = SENT
+    Mapper --> C : 原 ReportNotice
+    C --> D : ReportNoticeResult(noticeId, SENT, sentAt)（幂等返回）
+  else 已存在且 send_status = FAILED
+    C -> Mapper : markSent(id, now, retryCount+1)
+    Mapper -> DB : UPDATE report_notice
+    C --> D : ReportNoticeResult(noticeId, SENT, sentAt)
+  else 不存在
+    C -> Mapper : insert(send_status=SENT, read_status=0, retry_count=0)
+    Mapper -> DB : INSERT report_notice
+    alt 并发唯一键冲突 (report_id, receiver_id)
+      DB --> Mapper : DuplicateKeyException
+      C -> Mapper : findByReportAndReceiver(reportId, receiverId)
+      Mapper --> C : 已存在通知
+      C --> D : ReportNoticeResult(noticeId, SENT, sentAt)
+    else 插入成功
+      Mapper --> C : ReportNotice(id)
+      C --> D : ReportNoticeResult(noticeId, SENT, sentAt)
+    end
+  end
+end
+
+note over C, DB
+  事务边界（ADR-C-02/03）：
+  sendReportNotice 使用独立事务（REQUIRES_NEW），
+  唯一约束 uk_report_notice_report_receiver 保证幂等；
+  数据库异常等返回 ReportNoticeResult(FAILED, failReason) 供 D 重试，
+  不向 D 抛未捕获异常。
+end note
+@enduml

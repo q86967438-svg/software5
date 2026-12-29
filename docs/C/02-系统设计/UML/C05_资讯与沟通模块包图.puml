@@ -1,0 +1,99 @@
+@startuml C05_资讯与沟通模块包图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam nodesep 28
+skinparam ranksep 38
+
+package "com.eldercare.message（C 模块）" {
+  package "controller" {
+    component "AnnouncementController" as AC
+    component "ChatController" as CC
+    component "FileController" as FC
+    component "ReportNoticeController" as RNC
+    component "AdminMessageAuditController" as AMC
+  }
+
+  package "service" {
+    component "AnnouncementService" as AS
+    component "ChatService" as CS
+    component "FileAssetService" as FS
+    component "ReportNoticeService" as RNS
+    component "AdminMessageAuditService" as AMS
+  }
+
+  package "mapper" {
+    component "AnnouncementMapper" as AM
+    component "ChatSessionMapper" as CSM
+    component "ChatMessageMapper" as CMM
+    component "FileAssetMapper" as FAM
+    component "ReportNoticeMapper" as RNM
+  }
+
+  package "entity / enums / dto / vo" {
+    component "Announcement\nChatSession\nChatMessage\nFileAsset\nReportNotice" as ENT
+    component "AnnouncementCategory\nAnnouncementStatus\nMessageType\nSendStatus\nNoticeType" as ENUM
+  }
+
+  package "integration" {
+    interface "RelationQueryGateway\n（跨模块关系/用户摘要端口）" as RQG
+  }
+}
+
+package "A 用户与权限" as A {
+  component "AccessService\n（同进程 Java 服务）" as Access
+}
+
+package "D 健康分析与报告" as D {
+  component "报告推送服务\n（发布后调用 C）" as ReportPush
+}
+
+database "MySQL 8 / H2（MODE=MySQL）\nannouncement / chat_session / chat_message /\nfile_asset / report_notice" as DB
+cloud "本地文件存储\nuploads/message/<uuid>.<ext>" as FS_STORE
+
+AC --> AS
+CC --> CS
+FC --> FS
+RNC --> RNS
+AMC --> AMS
+
+CS --> RQG
+RNS --> RQG
+RNS --> RNM
+AS --> AM
+CS --> CSM
+CS --> CMM
+CS --> FS : 发送图片/语音前校验附件
+FS --> FAM
+AMS --> CSM
+AMS --> CMM
+AMS --> RQG
+
+AM --> DB
+CSM --> DB
+CMM --> DB
+FAM --> DB
+RNM --> DB
+
+FS --> FS_STORE : UUID 落盘
+RQG ..> Access : P3 适配调用
+ReportPush --> RNS : sendReportNotice(ReportNoticeCommand)
+AS ..> ENT
+CS ..> ENT
+FS ..> ENT
+RNS ..> ENT
+AS ..> ENUM
+CS ..> ENUM
+RNS ..> ENUM
+
+note bottom of RQG
+  由 P3 的 AccessService 适配实现；
+  C 不直接查询 A 的 user_account 等表。
+end note
+
+note bottom of RNS
+  报告通知使用独立事务（REQUIRES_NEW），
+  按 (report_id, receiver_id) 幂等。
+end note
+@enduml

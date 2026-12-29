@@ -1,0 +1,32 @@
+@startuml C10_公告状态图
+skinparam shadowing false
+skinparam defaultFontName "Microsoft YaHei"
+
+state "草稿\nDRAFT" as DRAFT
+state "已发布\nPUBLISHED" as PUBLISHED
+state "已逻辑删除\ndeleted = 1" as DELETED
+
+[*] --> DRAFT : 管理员新建公告\nstatus=DRAFT, authorId=当前管理员\nviewCount=0, publishTime=null
+
+DRAFT --> DRAFT : 编辑内容\n保持 DRAFT
+DRAFT --> PUBLISHED : 发布成功\n条件更新\nWHERE status='DRAFT'\npublishTime=now
+PUBLISHED --> PUBLISHED : 编辑内容\n保持 PUBLISHED\n仅更新 updatedAt
+DRAFT --> DELETED : 管理员删除\nset deleted=1
+PUBLISHED --> DELETED : 管理员删除\nset deleted=1
+DELETED --> [*]
+
+note right of PUBLISHED
+  浏览与发布规则：
+  - 非管理员仅可查询 status=PUBLISHED AND deleted=0
+  - 管理员可查看 DRAFT 与 PUBLISHED（均要求 deleted=0）
+  - 查看已发布详情时 view_count 原子 +1
+  - 再次发布被拒绝：400「该公告已发布」，不覆盖 publishTime
+  - 无撤回 DRAFT 操作（当前范围外）
+end note
+
+note right of DELETED
+  逻辑删除后：
+  所有对外查询过滤 deleted=0，
+  统一按不存在/已删除（404）处理。
+end note
+@enduml
