@@ -112,9 +112,7 @@ public class ReportNoticeService {
                 .eq(ReportNotice::getReceiverId, user.id())
                 .eq(ReportNotice::getSendStatus, SENT)
                 .orderByDesc(ReportNotice::getCreatedAt).orderByDesc(ReportNotice::getId));
-        int from = Math.min((p - 1) * s, all.size());
-        int to = Math.min(from + s, all.size());
-        return new PageResult<>(all.subList(from, to).stream().map(this::toVO).toList(), all.size(), p, s);
+        return new PageResult<>(PageResult.slice(all, p, s).stream().map(this::toVO).toList(), all.size(), p, s);
     }
 
     public NoticeUnreadVO unreadCount(CurrentUser user) {
