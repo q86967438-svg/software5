@@ -42,13 +42,16 @@
               <strong>{{ activeContact.name }}</strong>
               <span class="tag" style="margin-left: 8px">{{ roleLabel(activeContact.role) }}</span>
             </div>
-            <span class="muted">历史消息按时间顺序展示，进入会话自动回写已读</span>
+            <span class="muted">向上加载历史消息，看到消息后自动标记已读</span>
           </div>
 
-          <div ref="messageBox" class="message-box" v-loading="messagesLoading">
+          <div ref="messageBox" class="message-box" v-loading="messagesLoading" @scroll="checkVisible">
+            <el-button v-if="hasOlder" :loading="loadingOlder" @click="loadOlder">加载更早的消息</el-button>
             <div
               v-for="msg in messages"
               :key="msg.id"
+              :data-pending="msg.senderId === session.user?.id && !msg.readStatus ? msg.id : null"
+              :data-unread="msg.receiverId === session.user?.id && !msg.readStatus ? msg.id : null"
               class="message-row"
               :class="{ mine: msg.senderId === session.user?.id }"
             >
@@ -168,25 +171,54 @@ async function loadContacts(silent = false) {
   }
 }
 
-async function fetchMessages(peerId) {
-  const all = []
-  let page = 1
-  const size = 100
-  while (page <= 50) {
-    const data = await request(`/message/conversations/${peerId}/messages?page=${page}&size=${size}`)
-    const items = data.items || data.records || []
-    all.push(...items)
-    if (all.length >= (data.total || 0) || !items.length) break
-    page += 1
+let disposed = false
+let conversation = 0
+let loadVersion = 0
+let requestingMic = false
+
+function releaseMedia() {
+  for (const [id, url] of Object.entries(mediaUrls)) {
+    URL.revokeObjectURL(url)
+    delete mediaUrls[id]
   }
-  return all
+}
+
+const hasOlder = ref(false)
+const loadingOlder = ref(false)
+let lastFetched = null
+const reading = new Set()
+
+async function loadOlder() {
+  if (!hasOlder.value || loadingOlder.value || !messages.value.length) return
+  const current = conversation
+  loadingOlder.value = true
+  try {
+    const data = await request(`/message/conversations/${activePeerId.value}/messages?size=50&beforeId=${messages.value[0].id}`)
+    if (current !== conversation) return
+    const box = messageBox.value
+    const height = box.scrollHeight
+    messages.value.unshift(...data.items)
+    hasOlder.value = data.total > data.items.length
+    data.items.forEach(ensureMedia)
+    await nextTick()
+    if (current === conversation) {
+      box.scrollTop += box.scrollHeight - height
+      checkVisible()
+    }
+  } catch (err) {
+    if (current === conversation) ElMessage.error(err.message)
+  } finally {
+    if (current === conversation) loadingOlder.value = false
+  }
 }
 
 async function ensureMedia(msg) {
   if (!['IMAGE', 'VOICE'].includes(msg.msgType) || !msg.fileId) return
   if (mediaUrls[msg.fileId]) return
+  const current = conversation
   try {
     const blob = await requestBlob(`/message/files/${msg.fileId}`)
+    if (current !== conversation || mediaUrls[msg.fileId]) return
     mediaUrls[msg.fileId] = URL.createObjectURL(blob)
   } catch {
     // 附件可能因关系解除不可访问，保留占位
@@ -194,17 +226,49 @@ async function ensureMedia(msg) {
 }
 
 async function loadMessages(peerId, { scrollBottom = false, silent = false } = {}) {
+  if (disposed || (silent && messagesLoading.value)) return
+  const version = ++loadVersion
   if (!silent) messagesLoading.value = true
   try {
-    const list = await fetchMessages(peerId)
-    if (peerId !== activePeerId.value) return
-    messages.value = list
-    list.forEach((msg) => ensureMedia(msg))
-    if (scrollBottom || !silent) await scrollToBottom()
+    const initial = lastFetched === null
+    const cursor = initial ? 'latest=true' : 'afterId=' + lastFetched
+    const data = await request(`/message/conversations/${peerId}/messages?size=50&${cursor}`)
+    if (version !== loadVersion || peerId !== activePeerId.value) return
+    const list = data.items
+    const box = messageBox.value
+    const atBottom = box && box.scrollHeight - box.clientHeight - box.scrollTop < 60
+    if (initial) {
+      hasOlder.value = data.total > list.length
+      messages.value = list
+    } else if (list.length) {
+      const byId = new Map(messages.value.map((msg) => [msg.id, msg]))
+      for (const msg of list) byId.set(msg.id, msg)
+      messages.value = [...byId.values()].sort((a, b) => a.id - b.id)
+    }
+    lastFetched = list.at(-1)?.id ?? lastFetched ?? 0
+    list.forEach(ensureMedia)
+    await nextTick()
+    if (version !== loadVersion) return
+    if (scrollBottom || (list.length && atBottom)) await scrollToBottom()
+    checkVisible()
+    if (silent && box) {
+      const pending = [...box.querySelectorAll('[data-pending]')].filter((node) => {
+        const rect = node.getBoundingClientRect()
+        const bounds = box.getBoundingClientRect()
+        return rect.bottom > bounds.top && rect.top < bounds.bottom
+      }).slice(0, 100).map((node) => node.dataset.pending)
+      if (pending.length) {
+        const read = await request(`/message/conversations/${peerId}/receipts?ids=${pending.join(',')}`)
+        if (version === loadVersion) {
+          const ids = new Set(read)
+          for (const msg of messages.value) if (ids.has(msg.id)) msg.readStatus = 1
+        }
+      }
+    }
   } catch (err) {
-    if (!silent) ElMessage.error(err.message || '加载消息失败')
+    if (!silent && version === loadVersion) ElMessage.error(err.message || '加载消息失败')
   } finally {
-    if (!silent) messagesLoading.value = false
+    if (!silent && version === loadVersion) messagesLoading.value = false
   }
 }
 
@@ -215,30 +279,59 @@ async function scrollToBottom() {
   }
 }
 
-async function markRead(peerId) {
+async function checkVisible() {
+  const box = messageBox.value
+  if (!box || disposed || document.visibilityState !== 'visible') return
+  const bounds = box.getBoundingClientRect()
+  const ids = []
+  for (const node of box.querySelectorAll('[data-unread]')) {
+    const id = Number(node.dataset.unread)
+    const rect = node.getBoundingClientRect()
+    if (!reading.has(id) && rect.bottom > bounds.top && rect.top < bounds.bottom) ids.push(id)
+    if (ids.length === 100) break
+  }
+  if (!ids.length) return
+  const current = conversation
+  const peerId = activePeerId.value
+  ids.forEach((id) => reading.add(id))
   try {
-    await request(`/message/conversations/${peerId}/read`, { method: 'POST' })
-    const contact = contacts.value.find((item) => item.userId === peerId)
-    if (contact) contact.unreadCount = 0
+    const result = await request(`/message/conversations/${peerId}/read`, { method: 'POST', body: ids })
+    if (current !== conversation) return
+    const seen = new Set(ids)
+    for (const msg of messages.value) if (seen.has(msg.id)) msg.readStatus = 1
+    const contact = activeContact.value
+    if (contact) contact.unreadCount = Math.max(0, contact.unreadCount - result.updatedCount)
     window.dispatchEvent(new CustomEvent('chat-unread-refresh'))
   } catch {
-    // 忽略已读回写失败
+    // 下次滚动或轮询时重试
+  } finally {
+    ids.forEach((id) => reading.delete(id))
   }
 }
 
 async function selectContact(contact) {
   if (recordingContextStop()) return
+  if (sending.value || uploading.value || requestingMic) {
+    ElMessage.warning('请等待当前操作完成后再切换联系人')
+    return
+  }
+  conversation++
+  releaseMedia()
   activePeerId.value = contact.userId
   draft.value = ''
   messages.value = []
+  lastFetched = null
+  hasOlder.value = false
+  loadingOlder.value = false
   await loadMessages(contact.userId, { scrollBottom: true })
-  await markRead(contact.userId)
 }
 
 async function sendPayload(body) {
+  if (disposed) return
   const peerId = activePeerId.value
   const msg = await request(`/message/conversations/${peerId}/messages`, { method: 'POST', body })
-  messages.value.push(msg)
+  if (disposed || peerId !== activePeerId.value) return
+  if (!messages.value.some((item) => item.id === msg.id)) messages.value.push(msg)
   if (['IMAGE', 'VOICE'].includes(msg.msgType)) ensureMedia(msg)
   await scrollToBottom()
   await loadContacts(true)
@@ -246,11 +339,11 @@ async function sendPayload(body) {
 
 async function sendText() {
   const content = draft.value.trim()
-  if (!content || sending.value) return
+  if (!content || sending.value || messagesLoading.value) return
   sending.value = true
   try {
     await sendPayload({ msgType: 'TEXT', content })
-    draft.value = ''
+    if (draft.value.trim() === content) draft.value = ''
   } catch (err) {
     ElMessage.error(err.message || '发送失败')
   } finally {
@@ -261,7 +354,7 @@ async function sendText() {
 async function onImageSelected(event) {
   const file = event.target.files?.[0]
   event.target.value = ''
-  if (!file) return
+  if (!file || uploading.value || recording.value || requestingMic || messagesLoading.value) return
   if (file.size > 20 * 1024 * 1024) {
     ElMessage.warning('图片大小不能超过 20MB')
     return
@@ -290,6 +383,28 @@ function recordingContextStop() {
   return false
 }
 
+async function canPlayRecording(blob) {
+  const audio = new Audio()
+  const url = URL.createObjectURL(blob)
+  try {
+    return await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), 5000)
+      const finish = (valid) => {
+        clearTimeout(timer)
+        resolve(valid)
+      }
+      audio.onloadeddata = () => finish(true)
+      audio.onerror = () => finish(false)
+      audio.preload = 'auto'
+      audio.src = url
+    })
+  } finally {
+    audio.removeAttribute('src')
+    audio.load()
+    URL.revokeObjectURL(url)
+  }
+}
+
 async function toggleRecord() {
   if (recording.value) {
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
@@ -301,8 +416,15 @@ async function toggleRecord() {
     ElMessage.warning('当前浏览器不支持录音，请使用文字或图片沟通')
     return
   }
+  if (requestingMic || uploading.value || messagesLoading.value) return
+  requestingMic = true
+  let stream
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    if (disposed) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
     recordedChunks = []
     const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
     const mimeType = preferredTypes.find((type) => MediaRecorder.isTypeSupported(type)) || ''
@@ -315,6 +437,7 @@ async function toggleRecord() {
       recording.value = false
       const elapsed = Math.max(1, Math.round((Date.now() - recordStartAt) / 1000))
       stream.getTracks().forEach((track) => track.stop())
+      if (disposed) return
       if (elapsed > 300) {
         ElMessage.warning('语音时长不能超过 300 秒，请重新录制')
         return
@@ -329,6 +452,11 @@ async function toggleRecord() {
       const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: actualType })
       uploading.value = true
       try {
+        if (!await canPlayRecording(blob)) {
+          if (!disposed) ElMessage.warning('录音无法播放，请检查麦克风后重录')
+          return
+        }
+        if (disposed) return
         const uploaded = await uploadFile('/message/files', file)
         await sendPayload({
           msgType: 'VOICE',
@@ -355,7 +483,12 @@ async function toggleRecord() {
     }, 500)
     mediaRecorder.start()
   } catch (err) {
+    stream?.getTracks().forEach((track) => track.stop())
+    clearInterval(recordingTimer)
+    recording.value = false
     ElMessage.error('无法访问麦克风，请检查浏览器录音权限')
+  } finally {
+    requestingMic = false
   }
 }
 
@@ -363,33 +496,37 @@ async function refreshAll() {
   await loadContacts()
   if (activePeerId.value) {
     await loadMessages(activePeerId.value, { silent: true })
-    await markRead(activePeerId.value)
   }
 }
 
 onMounted(async () => {
   await loadContacts()
+  if (disposed) return
+  let polling = false
   pollTimer = setInterval(async () => {
-    if (document.visibilityState !== 'visible' || recording.value) return
+    if (polling || document.visibilityState !== 'visible' || recording.value) return
+    polling = true
     try {
       await loadContacts(true)
       if (activePeerId.value) {
         await loadMessages(activePeerId.value, { silent: true })
-        await markRead(activePeerId.value)
       }
-    } catch {
-      // 轮询失败静默处理
+    } finally {
+      polling = false
     }
   }, 6000)
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  conversation++
+  loadVersion++
   clearInterval(pollTimer)
   clearInterval(recordingTimer)
   if (mediaRecorder && mediaRecorder.state !== 'inactive') {
     try { mediaRecorder.stop() } catch { /* ignore */ }
   }
-  Object.values(mediaUrls).forEach((url) => URL.revokeObjectURL(url))
+  releaseMedia()
 })
 </script>
 
@@ -429,16 +566,17 @@ onBeforeUnmount(() => {
   position: relative;
 }
 .contact-item:hover {
-  background: #f1f7f6;
+  background: var(--zebra);
 }
 .contact-item.active {
-  background: #e3f1ef;
+  background: var(--brand-light);
+  box-shadow: inset 3px 0 0 var(--brand);
 }
 .avatar {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--brand-grad);
   color: #fff;
   display: flex;
   align-items: center;
@@ -468,7 +606,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .unread-badge {
-  background: #d97a1f;
+  background: var(--danger);
   color: #fff;
   border-radius: 10px;
   min-width: 20px;
@@ -498,7 +636,7 @@ onBeforeUnmount(() => {
   flex: 1;
   overflow-y: auto;
   padding: 18px;
-  background: #f7fbfa;
+  background: var(--bg);
 }
 .message-row {
   display: flex;
@@ -513,18 +651,18 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 10px 12px;
-  box-shadow: 0 2px 8px rgba(17, 60, 58, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 .message-row.mine .bubble {
-  background: #dff0ed;
-  border-color: #c4e3de;
+  background: var(--brand-light);
+  border-color: var(--brand-line);
 }
 .text-content {
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.6;
-  font-size: 15px;
-  color: #233b39;
+  font-size: 1rem;
+  color: var(--ink);
 }
 .chat-image {
   max-width: 240px;
@@ -551,7 +689,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   justify-content: flex-end;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .composer {

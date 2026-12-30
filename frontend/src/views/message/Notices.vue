@@ -145,7 +145,7 @@ onMounted(() => load(1))
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #d97a1f;
+  background: var(--brand);
   margin-right: 6px;
 }
 </style>

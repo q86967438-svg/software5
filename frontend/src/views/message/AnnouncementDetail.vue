@@ -77,13 +77,13 @@ onMounted(() => {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--small);
 }
 .detail-content {
   margin-top: 22px;
-  font-size: 17px;
+  font-size: max(17px, 1rem);
   line-height: 1.9;
-  color: #263b3a;
+  color: var(--ink-2);
   white-space: pre-wrap;
   word-break: break-word;
 }

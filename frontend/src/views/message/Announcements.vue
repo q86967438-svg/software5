@@ -109,21 +109,21 @@ onMounted(() => load(1))
   gap: 16px;
   padding: 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   margin-bottom: 12px;
-  background: #fbfdfd;
+  background: #fff;
   cursor: pointer;
   transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .announcement-card:hover {
-  border-color: var(--primary);
-  box-shadow: 0 6px 18px rgba(31, 111, 104, 0.1);
+  border-color: var(--brand-line);
+  box-shadow: var(--shadow-md);
 }
 .announcement-title {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 17px;
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -133,11 +133,12 @@ onMounted(() => load(1))
   gap: 18px;
   margin-top: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--small);
 }
 .arrow {
-  color: var(--primary);
+  color: var(--brand);
+  font-weight: 600;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--small);
 }
 </style>
