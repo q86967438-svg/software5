@@ -142,9 +142,7 @@ public class AnnouncementService {
     }
 
     private PageResult<AnnouncementSummaryVO> pageSummary(List<Announcement> all, int p, int s) {
-        int from = Math.min((p - 1) * s, all.size());
-        int to = Math.min(from + s, all.size());
-        List<Announcement> slice = all.subList(from, to);
+        List<Announcement> slice = PageResult.slice(all, p, s);
         Map<Long, UserBrief> authors = relationGateway.findUserBriefs(
                 slice.stream().map(Announcement::getAuthorId).toList());
         List<AnnouncementSummaryVO> items = slice.stream().map(a -> {

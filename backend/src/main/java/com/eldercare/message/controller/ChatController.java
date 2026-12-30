@@ -38,8 +38,11 @@ public class ChatController {
     @GetMapping("/conversations/{peerId}/messages")
     public ApiResponse<PageResult<MessageVO>> messages(@PathVariable Long peerId,
                                                        @RequestParam(defaultValue = "1") int page,
-                                                       @RequestParam(defaultValue = "20") int size) {
-        return ApiResponse.ok(service.messages(CurrentUserContext.get(), peerId, page, size));
+                                                       @RequestParam(defaultValue = "10") int size,
+                                                       @RequestParam(required = false) Long beforeId,
+                                                       @RequestParam(required = false) Long afterId,
+                                                       @RequestParam(defaultValue = "false") boolean latest) {
+        return ApiResponse.ok(service.messages(CurrentUserContext.get(), peerId, page, size, beforeId, afterId, latest));
     }
 
     @PostMapping("/conversations/{peerId}/messages")
@@ -47,9 +50,14 @@ public class ChatController {
         return ApiResponse.ok(service.send(CurrentUserContext.get(), peerId, request));
     }
 
+    @GetMapping("/conversations/{peerId}/receipts")
+    public ApiResponse<List<Long>> receipts(@PathVariable Long peerId, @RequestParam List<Long> ids) {
+        return ApiResponse.ok(service.receipts(CurrentUserContext.get(), peerId, ids));
+    }
+
     @PostMapping("/conversations/{peerId}/read")
-    public ApiResponse<ReadResultVO> markRead(@PathVariable Long peerId) {
-        return ApiResponse.ok(service.markRead(CurrentUserContext.get(), peerId));
+    public ApiResponse<ReadResultVO> markRead(@PathVariable Long peerId, @RequestBody List<Long> ids) {
+        return ApiResponse.ok(service.markRead(CurrentUserContext.get(), peerId, ids));
     }
 
     @GetMapping("/unread-count")

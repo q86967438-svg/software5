@@ -79,7 +79,11 @@ public class ChatService {
         return result;
     }
 
-    public PageResult<MessageVO> messages(CurrentUser user, Long peerId, int page, int size) {
+    public PageResult<MessageVO> messages(CurrentUser user, Long peerId, int page, int size,
+                                          Long beforeId, Long afterId, boolean latest) {
+        if ((beforeId != null && afterId != null) || (latest && afterId != null)) {
+            throw BizException.badRequest("消息分页方向冲突");
+        }
         requireChatRole(user);
         validatePeer(user, peerId);
         int p = Math.max(page, 1);
@@ -88,13 +92,30 @@ public class ChatService {
         if (session == null) {
             return new PageResult<>(List.of(), 0, p, s);
         }
-        List<ChatMessage> all = messageMapper.selectList(new LambdaQueryWrapper<ChatMessage>()
+        var query = new LambdaQueryWrapper<ChatMessage>()
                 .eq(ChatMessage::getSessionId, session.getId())
-                .orderByAsc(ChatMessage::getCreatedAt).orderByAsc(ChatMessage::getId));
-        int from = Math.min((p - 1) * s, all.size());
-        int to = Math.min(from + s, all.size());
-        List<MessageVO> items = all.subList(from, to).stream().map(this::toVO).toList();
-        return new PageResult<>(items, all.size(), p, s);
+                .lt(beforeId != null, ChatMessage::getId, beforeId)
+                .gt(afterId != null, ChatMessage::getId, afterId);
+        // Empty incremental polls should need only one indexed read.
+        if (afterId != null && p == 1) {
+            List<ChatMessage> fresh = messageMapper.selectList(query.orderByAsc(ChatMessage::getId)
+                    .last("LIMIT " + s));
+            if (fresh.size() < s) {
+                return new PageResult<>(fresh.stream().map(this::toVO).toList(), fresh.size(), p, s);
+            }
+            long remaining = messageMapper.selectCount(new LambdaQueryWrapper<ChatMessage>()
+                    .eq(ChatMessage::getSessionId, session.getId())
+                    .gt(ChatMessage::getId, afterId));
+            return new PageResult<>(fresh.stream().map(this::toVO).toList(), remaining, p, s);
+        }
+        long total = messageMapper.selectCount(query);
+        boolean reverse = beforeId != null || latest;
+        if (reverse) query.orderByDesc(ChatMessage::getId);
+        else if (afterId != null) query.orderByAsc(ChatMessage::getId);
+        else query.orderByAsc(ChatMessage::getCreatedAt).orderByAsc(ChatMessage::getId);
+        List<ChatMessage> rows = messageMapper.selectList(query.last("LIMIT " + s + " OFFSET " + (p - 1L) * s));
+        if (reverse) java.util.Collections.reverse(rows);
+        return new PageResult<>(rows.stream().map(this::toVO).toList(), total, p, s);
     }
 
     @Transactional
@@ -162,15 +183,30 @@ public class ChatService {
     }
 
     @Transactional
-    public ReadResultVO markRead(CurrentUser user, Long peerId) {
+    public ReadResultVO markRead(CurrentUser user, Long peerId, List<Long> ids) {
         requireChatRole(user);
         validatePeer(user, peerId);
         ChatSession session = findSession(user.id(), peerId);
         if (session == null) {
             return new ReadResultVO(0);
         }
-        int updated = messageMapper.markSessionRead(session.getId(), user.id(), TimeUtil.now());
+        if (ids == null || ids.isEmpty() || ids.size() > 100) {
+            throw BizException.badRequest("请指定本次已展示的 1 至 100 条消息");
+        }
+        int updated = messageMapper.markSessionRead(session.getId(), user.id(), TimeUtil.now(), ids);
         return new ReadResultVO(updated);
+    }
+
+    public List<Long> receipts(CurrentUser user, Long peerId, List<Long> ids) {
+        requireChatRole(user);
+        validatePeer(user, peerId);
+        if (ids.isEmpty() || ids.size() > 100) throw BizException.badRequest("请指定 1 至 100 条消息");
+        return messageMapper.selectList(new LambdaQueryWrapper<ChatMessage>()
+                .select(ChatMessage::getId)
+                .eq(ChatMessage::getSenderId, user.id())
+                .eq(ChatMessage::getReceiverId, peerId)
+                .eq(ChatMessage::getReadStatus, 1)
+                .in(ChatMessage::getId, ids)).stream().map(ChatMessage::getId).toList();
     }
 
     public UnreadCountVO unreadCount(CurrentUser user) {
