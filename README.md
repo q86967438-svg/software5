@@ -1,6 +1,21 @@
 # software5 · 社区智慧养老健康监测平台
 
-第 5 组，选题 10。当前是公共开发工程，包含 Vue 3、Element Plus、Vue Router、ECharts、Spring Boot 3、MyBatis-Plus、MySQL 驱动、H2 联调配置和 JaCoCo。四个业务入口均为占位页，尚无登录和权限控制。请仅在本机使用虚构数据。
+第 5 组，选题 10。前端使用 Vue 3、Element Plus、Vue Router 和 ECharts，后端使用 Spring Boot 3 和 MyBatis-Plus。支持 H2 本机联调和 MySQL 8，使用 JaCoCo 统计测试覆盖率。请仅在本机使用虚构数据。
+
+## 第三阶段工程目录与协作
+
+| 目录 | 用途 |
+| --- | --- |
+| `backend/src/main/java/com/eldercare/` | 四个业务模块和公共包 `common` |
+| `backend/src/main/resources/db/` | 按模块编号组织的建表脚本 |
+| `backend/src/test/java/com/eldercare/` | 模块单元测试和跨模块集成测试 |
+| `frontend/src/views/` | 按业务模块组织的页面 |
+| `database/` | 数据库初始化与升级脚本 |
+| `docs/` | 个人实现材料放在各自的 `03-系统实现/` 目录，团队材料放在 `docs/team/` |
+
+按下表在各自的固定分支开发。修改公共配置或跨模块接口前，先在 Issue 中约定负责人和验证范围。提交前检查暂存区，排除本机凭据、上传文件、构建产物和原始压测日志。
+
+按[协作规范](CONTRIBUTING.md)向 `develop` 发起 PR，标题使用 `[P3][成员] 工作内容`。在 [PR 模板](.github/pull_request_template.md)中填写实际改动、验证结果和关联 Issue，注明 AI 辅助范围。
 
 ## 第一次启动
 

@@ -1,19 +1,24 @@
 import { createApp } from 'vue'
-import { createRouter, createWebHashHistory } from 'vue-router'
+import {
+  ElAlert, ElButton, ElCheckbox, ElCheckboxGroup, ElDatePicker, ElDescriptions,
+  ElDescriptionsItem, ElDialog, ElDrawer, ElForm, ElFormItem, ElImage, ElInput,
+  ElInputNumber, ElOption, ElPagination, ElRadioButton, ElRadioGroup, ElSelect,
+  ElSkeleton, ElTabPane, ElTable, ElTableColumn, ElTabs,
+  ElLoading,
+} from 'element-plus'
+import 'element-plus/dist/index.css'
 import App from './App.vue'
-import Home from './views/Home.vue'
+import router from './router'
 import './style.css'
 
-const router = createRouter({
-  history: createWebHashHistory(),
-  routes: [
-    { path: '/', component: Home },
-    { path: '/user', component: () => import('./views/user/index.vue') },
-    { path: '/health', component: () => import('./views/health/index.vue') },
-    { path: '/message', component: () => import('./views/message/index.vue') },
-    { path: '/analysis', component: () => import('./views/analysis/index.vue') },
-    { path: '/:pathMatch(.*)*', redirect: '/' }
-  ]
-})
-
-createApp(App).use(router).mount('#app')
+const app = createApp(App)
+const components = [
+  ElAlert, ElButton, ElCheckbox, ElCheckboxGroup, ElDatePicker, ElDescriptions,
+  ElDescriptionsItem, ElDialog, ElDrawer, ElForm, ElFormItem, ElImage, ElInput,
+  ElInputNumber, ElOption, ElPagination, ElRadioButton, ElRadioGroup, ElSelect,
+  ElSkeleton, ElTabPane, ElTable, ElTableColumn, ElTabs,
+]
+for (const component of components) app.component(component.name, component)
+app.use(ElLoading)
+app.use(router)
+app.mount('#app')
