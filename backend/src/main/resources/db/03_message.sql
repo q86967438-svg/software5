@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS chat_message (
         OR (msg_type IN ('IMAGE', 'VOICE') AND file_id IS NOT NULL)
     ),
     CONSTRAINT ck_chat_message_duration CHECK (duration IS NULL OR duration > 0),
+    INDEX idx_chat_message_cursor (session_id, id),
     INDEX idx_chat_message_session_time (session_id, created_at, id),
     INDEX idx_chat_message_receiver_read (receiver_id, read_status)
 );
