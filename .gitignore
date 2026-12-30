@@ -1,4 +1,6 @@
 **/target/
+**/__pycache__/
+*.jtl
 **/node_modules/
 **/dist/
 **/.idea/
@@ -13,3 +15,4 @@ application-*.local.*
 *.key
 .DS_Store
 .runtime/
+uploads/
