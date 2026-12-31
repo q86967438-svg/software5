@@ -1,48 +1,87 @@
 @startuml
+' B03 多源指标上报与异常判定活动图（对齐团队设计规格）
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
-title B03 健康数据上报与异常判断活动图（B-UC01 / B-UC02，第三讲需求工程格式）
+skinparam activity {
+  BackgroundColor #F5F8F6
+  BorderColor #11665B
+  FontColor #193831
+  DiamondBackgroundColor #E8F3F0
+  DiamondBorderColor #11665B
+  ArrowColor #52726B
+}
 
 start
-:1 选择/接收目标老人、指标类型、数值与测量时间;
+:选择上报入口;
 
-if (1.1 数据格式、必填项、精度与合理范围有效？) then ([否])
-  :1.2 提示具体错误并阻止提交;
-  stop
-else ([是])
-endif
-
-:2 调用 A 模块校验操作者与目标老人的访问关系;
-
-if (2.1 有操作权限？) then ([否])
-  :2.2 返回 403 并提示无权操作;
-  stop
-else ([是])
-endif
-
-if (2.3 来源是否为设备 DEVICE？) then ([是])
-  if (2.4 存在相同 deviceId + measuredAt 的记录？) then ([是])
-    :2.5 返回原 recordId 且 duplicate=true，不新增记录与预警;
+if (设备上报？) then (是：携带 X-Device-Id 与 deviceToken)
+  :调用 DeviceAuthService 校验设备存在、
+  状态 ENABLED 且 tokenHash 匹配;
+  if (设备凭证有效？) then (否)
+    :返回 401，不写入;
     stop
-  else ([否])
   endif
-else ([否])
+  :校验请求 elderlyId 与设备绑定老人一致;
+  if (绑定一致？) then (否)
+    :返回 403，不写入;
+    stop
+  endif
+  :来源固定 DEVICE，recorderId=null,
+  deviceId=请求设备标识;
+  :按 (deviceId, indicatorType, measuredAt)
+  查询是否已有健康记录;
+  if (已存在？) then (是)
+    :返回原 recordId、duplicate=true、
+  isAbnormal 与 abnormalComponents;
+    stop
+  endif
+else (否：老人/家属/医生登录用户)
+  :AccessService 校验当前用户对目标老人的访问关系;
+  if (关系有效？) then (否)
+    :返回 403，不写入;
+    stop
+  endif
+  :按当前角色固定来源 source：
+  ELDER→SELF / FAMILY→FAMILY / DOCTOR→DOCTOR；
+  recorderId=当前用户 ID，deviceId=null;
 endif
 
-:3 保存健康记录（写入 source、recorderId/deviceId、measuredAt）;
-
-if (4.1 存在个性化阈值？) then ([是])
-  :4.2 读取个性化阈值;
-else ([否])
-  :4.3 读取默认阈值;
+:校验指标类型属于五类字典；
+校验数值精度、合理范围与
+测量时间不晚于当前时间;
+if (参数合法？) then (否)
+  :返回 400，不写入;
+  stop
 endif
 
-if (5.1 数值在阈值区间内（含边界）？) then ([是])
-  :5.2 写入 isAbnormal=false（正常）;
-else ([否])
-  :5.3 写入 isAbnormal=true（异常）;
-  :5.4 生成状态为“待处理”的预警;
-endif
+:读取老人该指标生效阈值
+（个性化分量优先，缺失回退默认行）;
+:按分量判定（等于边界为正常）：
+血压分别判 SYSTOLIC、DIASTOLIC；
+其他指标判 SINGLE;
+:汇总 isAbnormal 与 abnormalComponents
+（正常为空，异常至少一个分量）;
 
-:6 返回 recordId、isAbnormal（设备接口同时返回 duplicate）;
+:开启事务;
+:插入 health_record
+（含异常标识与异常分量）;
+if (是否异常？) then (是)
+  :同一事务插入 health_alert
+  状态 PENDING，record_id 唯一;
+  if (写入成功？) then (否)
+    :回滚事务，返回错误;
+    stop
+  endif
+else (否)
+endif
+:提交事务;
+
+if (设备并发唯一键冲突？) then (是)
+  :回滚后按三键重查原记录;
+  :返回原 recordId、duplicate=true;
+  stop
+endif
+:返回 recordId、duplicate=false、
+isAbnormal、abnormalComponents;
 stop
 @enduml

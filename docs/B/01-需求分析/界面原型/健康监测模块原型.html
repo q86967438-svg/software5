@@ -3,289 +3,1117 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>健康监测模块 · 低保真原型（B）</title>
+<title>邻安 · 健康监测模块原型（B）</title>
 <style>
-:root{--ink:#222;--muted:#666;--accent:#2f5d8a;--danger:#c0392b;--warn:#d68910;--ok:#1e8449;--line:#cfd6dc;}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--ink);background:#e9ecef}
-header.top{position:sticky;top:0;z-index:10;background:#1f2933;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
-header.top h1{font-size:16px;margin:0;font-weight:600}
-header.top .sub{font-size:12px;color:#aeb9c4}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab{cursor:pointer;border:1px solid #5c6b7a;background:transparent;color:#dbe4ec;padding:6px 14px;border-radius:16px;font-size:14px}
-.tab.active{background:#fff;color:#1f2933;border-color:#fff}
-main{padding:20px;max-width:1280px;margin:0 auto}
-.role-panel{display:none}
-.role-panel.active{display:block}
-.panel-note{color:#495057;font-size:13px;margin:0 0 14px}
-.screens{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
-.screen{background:#fff;border:1px solid var(--line);border-radius:10px;width:310px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.screen .caption{font-size:13px;font-weight:600;padding:8px 10px;background:#f1f3f5;border-bottom:1px solid #dfe3e6}
-.phone{padding:10px;font-size:13px}
-.appbar{background:#1f2933;color:#fff;padding:8px 10px;border-radius:6px;font-size:13px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
-.box{border:1px dashed #9aa5b1;border-radius:6px;padding:8px;margin:6px 0;background:#fafbfc}
-.box.tight{padding:6px}
-.muted{color:var(--muted);font-size:12px}
-.alert{color:var(--danger);font-weight:700}
-.ok{color:var(--ok)}
-.warn{color:var(--warn)}
-.btn{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;margin:4px 4px 0 0;border:none;cursor:pointer}
-.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
-.btn.big{display:block;width:100%;text-align:center;font-size:18px;padding:13px;margin-top:10px}
-.btn.danger{background:var(--danger)}
-.field{border-bottom:1px solid #c4cdd5;padding:6px 2px;margin:6px 0;color:#495057;font-size:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-table.wire{width:100%;border-collapse:collapse;font-size:12px}
-table.wire th,table.wire td{border:1px solid var(--line);padding:4px 6px;text-align:left}
-.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:#e8eef5;color:#2f5d8a;margin-left:2px;white-space:nowrap}
-.tag.red{background:#fdecea;color:var(--danger)}
-.tag.green{background:#eaf7ef;color:var(--ok)}
-.tag.orange{background:#fdf2e3;color:var(--warn)}
-.tag.gray{background:#eceff1;color:#555}
-.code{font-family:Consolas,"Courier New",monospace;font-size:11px;background:#f4f6f8;border:1px solid #dfe3e6;border-radius:6px;padding:8px;white-space:pre-wrap;line-height:1.5;color:#2c3e50;margin:6px 0}
-.big{font-size:18px}
-footer{max-width:1280px;margin:0 auto;padding:0 20px 30px;color:#6b7785;font-size:12px}
+  :root {
+    --primary: #11665b;
+    --primary-hover: #0d5148;
+    --primary-soft: #e8f3f0;
+    --sidebar: #0f3d36;
+    --bg: #f5f8f6;
+    --surface: #ffffff;
+    --text: #193831;
+    --muted: #52726b;
+    --border: #dce6e2;
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .app { display: flex; min-height: 100vh; }
+  /* Sidebar */
+  .sidebar {
+    width: 232px;
+    flex: 0 0 232px;
+    background: var(--sidebar);
+    color: #fff;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 18px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--primary-soft); color: var(--sidebar);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; flex: 0 0 40px;
+  }
+  .brand-name { font-size: 19px; font-weight: 700; letter-spacing: 2px; line-height: 1.2; }
+  .brand-sub { font-size: 10.5px; color: rgba(255,255,255,.62); line-height: 1.35; margin-top: 2px; }
+  .side-label { font-size: 11px; color: rgba(255,255,255,.45); padding: 16px 8px 8px; letter-spacing: 1px; }
+  .nav { display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px;
+    color: rgba(255,255,255,.78); font-size: 14px;
+    text-decoration: none; cursor: default;
+  }
+  .nav-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); flex: 0 0 7px; }
+  .nav-item.active { background: rgba(232,243,240,.16); color: #fff; font-weight: 600; }
+  .nav-item.active .nav-dot { background: #8fd8cb; box-shadow: 0 0 0 3px rgba(143,216,203,.18); }
+  .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 11px; padding: 0 6px; height: 18px; line-height: 18px; border-radius: 9px; font-weight: 600; }
+  .side-footer {
+    margin-top: auto; padding: 12px 8px 2px; border-top: 1px solid rgba(255,255,255,.12);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex: 0 0 36px;
+    background: var(--primary-soft); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px;
+  }
+  .user-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+  .user-role { font-size: 11px; color: rgba(255,255,255,.58); margin-top: 2px; }
+  /* Main */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; }
+  .topbar {
+    height: 64px; flex: 0 0 64px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .crumb { font-size: 12px; color: var(--muted); line-height: 1.2; }
+  .page-title { margin: 2px 0 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--text); }
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .demo-pill {
+    font-size: 12px; font-weight: 600; color: var(--warning);
+    background: #fff7e8; border: 1px solid #f1d9b0;
+    border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+  }
+  .top-meta { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .page-code { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+  .content { flex: 1; overflow: hidden; padding: 20px 24px 22px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  /* Common */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+  .card + .card { margin-top: 16px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .card-title { font-size: 17px; font-weight: 600; margin: 0; line-height: 1.3; }
+  .card-sub { font-size: 12.5px; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+  .row { display: flex; gap: 16px; }
+  .col { min-width: 0; }
+  .grow { flex: 1; }
+  .between { justify-content: space-between; }
+  .center { align-items: center; }
+  .wrap { flex-wrap: wrap; }
+  .mt8 { margin-top: 8px; } .mt12 { margin-top: 12px; } .mt16 { margin-top: 16px; }
+  .mb8 { margin-bottom: 8px; } .mb12 { margin-bottom: 12px; } .mb16 { margin-bottom: 16px; }
+  .btn {
+    height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-family: inherit; font-size: 13.5px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: default; white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-danger { background: #fff; border-color: #e4b4b4; color: var(--danger); }
+  .btn-soft { background: var(--primary-soft); border-color: var(--primary-soft); color: var(--primary); }
+  .btn-lg { height: 44px; padding: 0 20px; font-size: 15px; border-radius: 11px; }
+  .btn-xl { height: 48px; padding: 0 24px; font-size: 16px; border-radius: 12px; }
+  .btn-sm { height: 30px; padding: 0 10px; font-size: 12.5px; border-radius: 8px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .tag-normal { color: var(--success); background: #eaf6ee; }
+  .tag-abnormal { color: var(--danger); background: #fdecec; }
+  .tag-warn { color: var(--warning); background: #fff4e5; }
+  .tag-info { color: var(--primary); background: var(--primary-soft); }
+  .tag-neutral { color: var(--muted); background: #eef2f0; }
+  .tag-self { color: #0f5c52; background: #e8f3f0; }
+  .tag-family { color: #2f4f7a; background: #edf3fb; }
+  .tag-doctor { color: #5a3d86; background: #f3effa; }
+  .tag-device { color: #925a0b; background: #fff4e3; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .notice {
+    display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px;
+    font-size: 13.5px; border: 1px solid;
+  }
+  .notice-warning { background: #fff8ee; border-color: #f0dcc0; color: #7a4207; }
+  .notice-info { background: var(--primary-soft); border-color: #cfe4df; color: #0f5c52; }
+  .notice-danger { background: #fdf1f1; border-color: #efcccc; color: #8f1d1d; }
+  .notice b { font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 7px 10px; background: #f7faf9; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { font-size: 13px; padding: 9px 10px; border-bottom: 1px solid #edf2f0; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--muted); background: #fafcfb; border: 1px dashed var(--border); border-radius: 12px; }
+  .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+  .input, select.input, textarea.input {
+    width: 100%; height: 38px; border: 1px solid var(--border); border-radius: 9px;
+    padding: 0 11px; font-family: inherit; font-size: 13.5px; color: var(--text); background: #fff; outline: none;
+  }
+  textarea.input { height: 104px; padding: 9px 11px; resize: none; line-height: 1.55; }
+  .input.readonly { background: #f5f8f7; color: var(--muted); }
+  .input.amber { border-color: #d9a45b; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+  .hint-warn { color: var(--warning); }
+  .hint-danger { color: var(--danger); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 16px; }
+  .form-grid .span2 { grid-column: span 2; }
+  .form-grid .span3 { grid-column: span 3; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .kpi { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-value { font-size: 24px; font-weight: 700; line-height: 1.25; margin-top: 4px; }
+  .kpi-note { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  .code-block {
+    background: #102c27; color: #dcf2ed; border-radius: 12px; padding: 13px 14px;
+    font-family: Consolas, "Courier New", monospace; font-size: 12px; line-height: 1.62;
+    white-space: pre; overflow: hidden;
+  }
+  .code-key { color: #8fd8cb; }
+  .step-row { display: flex; align-items: center; gap: 8px; }
+  .step { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  .step-dot { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: #eef2f0; color: var(--muted); }
+  .step.done { color: var(--success); } .step.done .step-dot { background: #eaf6ee; color: var(--success); }
+  .step.current { color: var(--primary); font-weight: 700; } .step.current .step-dot { background: var(--primary); color: #fff; }
+  .arrow { color: #9bb0aa; font-size: 12px; }
+  /* Page specifics */
+  .hero {
+    background: linear-gradient(120deg, #e3f1ed 0%, #f9fcfb 60%, #ffffff 100%);
+    border: 1px solid #cfe4df; border-radius: 16px; padding: 18px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  }
+  .hero h2 { margin: 0; font-size: 21px; font-weight: 700; }
+  .hero p { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
+  .bp-orb {
+    width: 154px; height: 106px; border-radius: 22px; background: #fff; border: 1px solid #d8e9e4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 154px;
+  }
+  .bp-orb .big { font-size: 25px; font-weight: 700; letter-spacing: -.5px; line-height: 1.15; }
+  .bp-orb .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .metric-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .metric-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .metric-value { font-size: 25px; font-weight: 700; letter-spacing: -.3px; margin-top: 5px; line-height: 1.15; }
+  .metric-value .unit { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+  .metric-meta { font-size: 12px; color: var(--muted); margin-top: 5px; display: flex; align-items: center; gap: 8px; }
+  .mini-record { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #edf2f0; }
+  .mini-record:last-child { border-bottom: none; }
+  .record-main { font-size: 13.5px; font-weight: 600; }
+  .record-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .result-box { border-radius: 13px; padding: 14px; border: 1px solid; }
+  .result-abnormal { background: #fdf3f3; border-color: #efd0d0; }
+  .result-normal { background: #f0f8f2; border-color: #cfe6d5; }
+  .result-title { font-size: 17px; font-weight: 700; }
+  .result-abnormal .result-title { color: var(--danger); }
+  .result-normal .result-title { color: var(--success); }
+  .compare-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #edf2f0; font-size: 13px; }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row span:first-child { color: var(--muted); }
+  .alert-card { border: 1px solid #efd2d2; background: #fffafa; border-radius: 13px; padding: 12px 13px; }
+  .alert-card + .alert-card { margin-top: 10px; }
+  .elder-row { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .elder-row b { white-space: nowrap; }
+  #P-B05 td, #P-B05 th { padding-left: 7px; padding-right: 7px; }
+  #P-B05 .elder-avatar { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 10px; }
+  .elder-avatar { width: 38px; height: 38px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 700; flex: 0 0 38px; }
+  .profile-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .profile-main { display: flex; align-items: center; gap: 13px; }
+  .profile-avatar { width: 50px; height: 50px; border-radius: 16px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+  .profile-name { font-size: 19px; font-weight: 700; }
+  .threshold-box { border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px; background: #fbfdfc; }
+  .threshold-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .range-inputs { display: flex; align-items: center; gap: 8px; }
+  .range-inputs .input { height: 36px; text-align: center; font-weight: 600; }
+  .range-sep { color: var(--muted); font-size: 12px; flex: 0 0 auto; }
+  .unit-inline { font-size: 12px; color: var(--muted); flex: 0 0 auto; }
+  .device-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .device-banner .left { display: flex; align-items: center; gap: 10px; }
+  .device-chip { background: #fff4e3; color: #925a0b; border: 1px solid #f0d6b0; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+  .status-line { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #edf2f0; gap: 12px; }
+  .status-line:last-child { border-bottom: none; }
+  .pagination { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .page-btns { display: flex; gap: 6px; align-items: center; }
+  .page-btn { min-width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; background: #fff; padding: 0 8px; }
+  .page-btn.current { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 700; }
+  .footer-note { margin-top: 12px; font-size: 11.5px; color: #738d86; text-align: right; }
 </style>
 </head>
 <body>
-<header class="top">
-  <div>
-    <h1>健康监测模块 · 低保真原型（成员 B）</h1>
-    <div class="sub">对应 API 前缀 /api/health ｜ 页面数据均为虚构示例，仅用于需求确认与走查</div>
-  </div>
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-role="elder">老人端</button>
-    <button class="tab" data-role="family">家属端</button>
-    <button class="tab" data-role="doctor">医生端</button>
-    <button class="tab" data-role="device">设备模拟</button>
-  </div>
-</header>
-<main>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">邻</div>
+      <div>
+        <div class="brand-name">邻安</div>
+        <div class="brand-sub">社区智慧养老<br>健康监测平台</div>
+      </div>
+    </div>
+    <div class="side-label" id="side-label">老人服务</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-footer">
+      <div class="avatar" id="user-avatar">林</div>
+      <div>
+        <div class="user-name" id="user-name">林秀兰</div>
+        <div class="user-role" id="user-role">老人 · ELDER</div>
+      </div>
+    </div>
+  </aside>
 
-<!-- 老人端 -->
-<section class="role-panel active" id="elder">
-  <p class="panel-note">老人端：展示本人档案入口、最新健康记录与异常提示、自助录入（B-F01、B-F02、B-F04）。</p>
-  <div class="screens">
-    <div class="screen">
-      <div class="caption">P-B01 健康首页 / 我的记录</div>
-      <div class="phone">
-        <div class="appbar"><span>您好，张阿姨</span><span>老人端</span></div>
-        <div class="muted">我的档案：张阿姨，女，68 岁 <span class="tag">查看档案</span></div>
-        <div class="box">
-          <div class="row"><span>血压</span><span class="alert">165 / 98 mmHg 偏高</span></div>
-          <div class="muted">今天 08:10 · <span class="tag">自主录入</span></div>
-        </div>
-        <div class="box">
-          <div class="row"><span>血糖</span><span class="ok">6.2 mmol/L 正常</span></div>
-          <div class="muted">昨天 07:30 · <span class="tag">自主录入</span></div>
-        </div>
-        <div class="box tight alert">提示：血压偏高，已通知您的家庭医生，请注意休息并复测。</div>
-        <button class="btn big">录入健康数据</button>
-        <button class="btn big ghost">查看全部健康记录</button>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="crumb" id="crumb">健康监测 / 老人端 / 健康首页</div>
+        <h1 class="page-title" id="page-title">健康首页</h1>
       </div>
-    </div>
-    <div class="screen">
-      <div class="caption">P-B02 录入健康数据</div>
-      <div class="phone">
-        <div class="appbar"><span>录入健康数据</span><span>返回</span></div>
-        <div class="field">指标类型：血压 ▾（血压 / 血糖 / 心率 / 体重 / 血氧）</div>
-        <div class="field">收缩压（mmHg）：165</div>
-        <div class="field">舒张压（mmHg）：98</div>
-        <div class="field">测量时间：2027-03-20 08:10</div>
-        <div class="muted">来源：<span class="tag">老人自主录入 SELF</span>（自动标记，不可修改）</div>
-        <div class="box tight alert">提示：超出正常范围，保存后将生成异常预警并通知家庭医生。</div>
-        <button class="btn big">保存</button>
+      <div class="top-right">
+        <span class="demo-pill">虚构演示数据 · 不作为诊断依据</span>
+        <span class="page-code" id="page-code">P-B01</span>
       </div>
-    </div>
-  </div>
-</section>
+    </header>
 
-<!-- 家属端 -->
-<section class="role-panel" id="family">
-  <p class="panel-note">家属端：为绑定老人代报指标、查询多源健康记录（B-F03、B-F04）。</p>
-  <div class="screens">
-    <div class="screen">
-      <div class="caption">P-B03 家属代报数据</div>
-      <div class="phone">
-        <div class="appbar"><span>代报健康数据</span><span>家属端</span></div>
-        <div class="field">选择老人：张阿姨（母亲，已绑定）▾</div>
-        <div class="field">指标类型：血糖 ▾</div>
-        <div class="field">数值（mmol/L）：12.6</div>
-        <div class="field">测量时间：2027-03-20 09:00</div>
-        <div class="muted">来源：<span class="tag">家属上报 FAMILY</span>（自动标记）</div>
-        <div class="box tight alert">提示：血糖偏高，保存后将生成异常预警并通知家庭医生。</div>
-        <button class="btn big">提交</button>
-      </div>
-    </div>
-    <div class="screen">
-      <div class="caption">P-B04 健康记录查询（多源标识）</div>
-      <div class="phone">
-        <div class="appbar"><span>张阿姨的健康记录</span><span>返回</span></div>
-        <div class="field">指标：全部 ▾　时间：近 30 天 ▾</div>
-        <table class="wire">
-          <tr><th>时间</th><th>指标</th><th>来源</th><th>结果</th></tr>
-          <tr><td>03-20 08:10</td><td>血压 165/98</td><td><span class="tag">自主</span></td><td class="alert">异常</td></tr>
-          <tr><td>03-20 09:00</td><td>血糖 12.6</td><td><span class="tag">家属</span></td><td class="alert">异常</td></tr>
-          <tr><td>03-19 07:30</td><td>心率 78</td><td><span class="tag gray">设备</span></td><td class="ok">正常</td></tr>
-          <tr><td>03-18 15:00</td><td>血压 128/82</td><td><span class="tag">医生</span></td><td class="ok">正常</td></tr>
-        </table>
-        <div class="muted">共 4 条 · 上一页 / 下一页</div>
-      </div>
-    </div>
-  </div>
-</section>
+    <div class="content">
 
-<!-- 医生端 -->
-<section class="role-panel" id="doctor">
-  <p class="panel-note">医生端：工作台、健康档案、阈值设置、预警处理（B-F01、B-F04~B-F09）。</p>
-  <div class="screens">
-    <div class="screen">
-      <div class="caption">P-B05 医生工作台</div>
-      <div class="phone">
-        <div class="appbar"><span>李医生的工作台</span><span>待处理 <span class="tag red">2</span></span></div>
-        <div class="box">
-          <div class="row"><strong>张阿姨（68）</strong><span class="alert">血压 165/98</span></div>
-          <div class="muted">10 分钟前 · 待处理 · 查看档案</div>
+      <!-- P-B01 健康首页 -->
+      <section class="screen" id="P-B01">
+        <div class="hero">
+          <div>
+            <h2>上午好，林秀兰</h2>
+            <p>2026-12-30 · 最近测量 09:30 · 家庭医生：陈医生</p>
+            <div class="row mt12">
+              <span class="btn btn-primary btn-xl">＋ 录入健康数据</span>
+              <span class="btn btn-xl">查看健康档案</span>
+            </div>
+          </div>
+          <div class="bp-orb">
+            <div class="big">145/85</div>
+            <div class="sub">最新血压 · mmHg</div>
+            <span class="tag tag-abnormal" style="margin-top:6px;"><span class="dot"></span>收缩压偏高</span>
+          </div>
         </div>
-        <div class="box">
-          <div class="row"><strong>王大爷（72）</strong><span class="warn">血糖 12.6</span></div>
-          <div class="muted">1 小时前 · 待处理 · 查看档案</div>
-        </div>
-        <div class="box">
-          <div class="row"><strong>刘奶奶（75）</strong><span class="ok">指标正常</span></div>
-          <div class="muted">今日无异常</div>
-        </div>
-        <div class="muted">负责老人共 3 人（签约关系由用户与权限模块提供）</div>
-      </div>
-    </div>
-    <div class="screen">
-      <div class="caption">P-B06 老人健康档案</div>
-      <div class="phone">
-        <div class="appbar"><span>张阿姨的健康档案</span><span>返回</span></div>
-        <div class="box">
-          <div class="muted">基本信息：女 · 68 岁 · 紧急联系人：女儿</div>
-          <div class="muted">慢病史：高血压 · 过敏史：无</div>
-          <button class="btn ghost">编辑档案</button>
-          <button class="btn ghost">录入指标</button>
-        </div>
-        <div class="field">健康记录（近 7 天）　指标筛选 ▾</div>
-        <table class="wire">
-          <tr><th>时间</th><th>指标</th><th>来源</th><th>结果</th></tr>
-          <tr><td>03-20</td><td>血压 165/98</td><td><span class="tag">自主</span></td><td class="alert">异常</td></tr>
-          <tr><td>03-20</td><td>血糖 12.6</td><td><span class="tag">家属</span></td><td class="alert">异常</td></tr>
-          <tr><td>03-19</td><td>心率 78</td><td><span class="tag gray">设备</span></td><td class="ok">正常</td></tr>
-        </table>
-        <div class="muted">分页：第 1 / 3 页</div>
-      </div>
-    </div>
-    <div class="screen">
-      <div class="caption">P-B07 阈值设置</div>
-      <div class="phone">
-        <div class="appbar"><span>阈值设置 · 张阿姨</span><span>返回</span></div>
-        <table class="wire">
-          <tr><th>指标</th><th>下限</th><th>上限</th><th>来源</th></tr>
-          <tr><td>收缩压</td><td>90</td><td>140</td><td>默认</td></tr>
-          <tr><td>舒张压</td><td>60</td><td>90</td><td>默认</td></tr>
-          <tr><td>心率</td><td>55</td><td>100</td><td><span class="tag">个性化</span></td></tr>
-          <tr><td>血糖</td><td>3.9</td><td>7.0</td><td>默认</td></tr>
-        </table>
-        <div class="muted">留空表示使用系统默认阈值；修改仅对新保存的记录生效。</div>
-        <button class="btn">保存</button>
-        <button class="btn ghost">恢复默认</button>
-      </div>
-    </div>
-    <div class="screen">
-      <div class="caption">P-B08 预警详情与处理</div>
-      <div class="phone">
-        <div class="appbar"><span>预警详情</span><span>状态：待处理</span></div>
-        <div class="box">
-          <div class="row"><strong>张阿姨 · 血压 165/98 mmHg</strong><span class="tag red">异常</span></div>
-          <div class="muted">测量时间：03-20 08:10 · 来源：<span class="tag">自主</span></div>
-          <div class="muted">触发规则：收缩压 &gt; 140 或舒张压 &gt; 90（默认阈值）</div>
-        </div>
-        <div class="field">处理意见（必填）：</div>
-        <div class="box tight muted">请输入处理意见，如复测建议、用药提醒等…</div>
-        <div class="muted">状态流转：待处理 → 已查看 → 已处理 / 已忽略</div>
-        <button class="btn">标记已查看</button>
-        <button class="btn">已处理</button>
-        <button class="btn ghost">忽略</button>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- 设备模拟 -->
-<section class="role-panel" id="device">
-  <p class="panel-note">可穿戴设备（模拟）上报接口示意（B-F10、B-F11）：同一 deviceId + measuredAt 重复上报返回 duplicate=true，不重复生成记录与预警。</p>
-  <div class="screens">
-    <div class="screen">
-      <div class="caption">P-B09 设备上报（首次）</div>
-      <div class="phone">
-        <div class="appbar"><span>模拟设备上报</span><span>POST /api/health/device/report</span></div>
-        <div class="muted">请求示例：</div>
-        <div class="code">{
-  "deviceId": "band-001",
-  "elderlyId": 1001,
-  "indicatorType": "HEART_RATE",
-  "valueNum": 112,
-  "measuredAt": "2027-03-20T08:30:00",
-  "deviceToken": "***"
+        <div class="notice notice-warning mt16">
+          <span class="tag tag-abnormal">异常提示</span>
+          <span class="grow"><b>最新血压 145/85 mmHg，收缩压偏高。</b> 已生成待处理预警，家庭医生陈医生将及时关注。</span>
+          <span class="btn btn-sm">查看记录</span>
+        </div>
+
+        <div class="metric-grid mt16">
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-name">血压（最近一次）</span>
+              <span class="tag tag-abnormal"><span class="dot"></span>收缩压偏高</span>
+            </div>
+            <div class="metric-value">145/85<span class="unit">mmHg</span></div>
+            <div class="metric-meta"><span class="tag tag-self">自主录入</span><span>12-30 09:30</span></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-name">血糖（最近一次）</span>
+              <span class="tag tag-normal"><span class="dot"></span>正常</span>
+            </div>
+            <div class="metric-value">6.4<span class="unit">mmol/L</span></div>
+            <div class="metric-meta"><span class="tag tag-family">家属上报</span><span>12-30 08:10</span></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-name">心率（最近一次）</span>
+              <span class="tag tag-normal"><span class="dot"></span>正常</span>
+            </div>
+            <div class="metric-value">78<span class="unit">次/分</span></div>
+            <div class="metric-meta"><span class="tag tag-device">设备上报</span><span>12-30 07:55</span></div>
+          </div>
+        </div>
+
+        <div class="card mt16">
+          <div class="card-head" style="margin-bottom:6px;">
+            <div>
+              <h3 class="card-title">最近健康记录</h3>
+              <div class="card-sub">按测量时间倒序 · 仅显示最近 4 条</div>
+            </div>
+            <span class="btn btn-sm">查看全部记录</span>
+          </div>
+          <table>
+            <thead><tr><th>测量时间</th><th>指标</th><th>结果</th><th>来源</th><th>判定</th><th>核实</th></tr></thead>
+            <tbody>
+              <tr><td>12-30 09:30</td><td>血压</td><td class="num">145/85 mmHg</td><td><span class="tag tag-self">自主录入</span></td><td><span class="tag tag-abnormal">收缩压偏高</span></td><td><span class="tag tag-neutral">未核实</span></td></tr>
+              <tr><td>12-30 08:10</td><td>血糖</td><td class="num">6.4 mmol/L</td><td><span class="tag tag-family">家属上报</span></td><td><span class="tag tag-normal">正常</span></td><td><span class="tag tag-neutral">未核实</span></td></tr>
+              <tr><td>12-30 07:55</td><td>心率</td><td class="num">78 次/分</td><td><span class="tag tag-device">设备上报</span></td><td><span class="tag tag-normal">正常</span></td><td><span class="tag tag-normal">已核实</span></td></tr>
+              <tr><td>12-29 16:20</td><td>血压</td><td class="num">132/84 mmHg</td><td><span class="tag tag-doctor">医生录入</span></td><td><span class="tag tag-normal">正常</span></td><td><span class="tag tag-normal">已核实</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="footer-note">林秀兰为虚构演示人物 · 数值仅用于原型展示 · 不作为诊断依据</div>
+      </section>
+
+      <!-- P-B02 录入健康数据 -->
+      <section class="screen" id="P-B02">
+        <div class="row">
+          <div class="col grow" style="flex:1.12;">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">录入健康数据</h3>
+                  <div class="card-sub">老人自录 · 为本人录入，来源由服务端固定为自主录入</div>
+                </div>
+                <span class="tag tag-self">自主录入 SELF</span>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>指标类型</label>
+                  <select class="input"><option>血压</option></select>
+                </div>
+                <div class="field">
+                  <label>测量时间</label>
+                  <input class="input" value="2026-12-30 09:30">
+                </div>
+                <div class="field">
+                  <label>收缩压（mmHg）</label>
+                  <input class="input amber" value="145">
+                  <div class="hint hint-warn">高于默认上限 140，保存后将判定为“收缩压偏高”（仍可保存）</div>
+                </div>
+                <div class="field">
+                  <label>舒张压（mmHg）</label>
+                  <input class="input" value="85">
+                  <div class="hint">默认范围 60～90 mmHg，等于边界视为正常</div>
+                </div>
+                <div class="field span2">
+                  <label>数据来源</label>
+                  <input class="input readonly" value="自主录入（SELF）· 由服务端按当前登录角色确定" readonly>
+                  <div class="hint">前端不可修改来源；保存时写入 recorder_id = 当前老人用户 ID</div>
+                </div>
+              </div>
+              <div class="row between center mt16">
+                <span class="muted small">血压需同时填写收缩压与舒张压，且为整数</span>
+                <div class="row">
+                  <span class="btn btn-lg">取消</span>
+                  <span class="btn btn-primary btn-lg">保存并判定</span>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="font-size:15px;">录入提示</div>
+              <div class="row wrap mt8" style="gap:8px;">
+                <span class="tag tag-neutral">血压：整数（收缩压 60～260 / 舒张压 30～160）</span>
+                <span class="tag tag-neutral">血糖 / 体重：1 位小数</span>
+                <span class="tag tag-neutral">心率 / 血氧：整数</span>
+                <span class="tag tag-neutral">测量时间不得晚于当前时间</span>
+              </div>
+              <div class="hint">保存成功后立即显示正常或异常结果；异常记录会生成待处理预警，由家庭医生跟进。</div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.88;">
+            <div class="card">
+              <div class="card-head">
+                <h3 class="card-title">保存后判定预览</h3>
+                <span class="tag tag-neutral">示例</span>
+              </div>
+              <div class="result-box result-abnormal">
+                <div class="result-title">异常 · 收缩压偏高</div>
+                <div class="small" style="margin-top:4px;color:#7a2b2b;">abnormalComponents：SYSTOLIC（收缩压）</div>
+              </div>
+              <div class="mt12">
+                <div class="compare-row"><span>收缩压</span><span><b class="num">145</b> mmHg &gt; 上限 140 → <b style="color:var(--danger);">偏高</b></span></div>
+                <div class="compare-row"><span>舒张压</span><span><b class="num">85</b> mmHg，60～90 内 → 正常</span></div>
+                <div class="compare-row"><span>生效阈值</span><span>默认阈值（未设置个性化）</span></div>
+                <div class="compare-row"><span>写入结果</span><span>isAbnormal=1，生成 PENDING 预警</span></div>
+              </div>
+              <div class="divider"></div>
+              <div class="notice notice-info mt12">
+                <span>记录与预警在<b>同一事务</b>写入；若预警创建失败，记录一并回滚。</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="font-size:15px;">异常时会发生什么</div>
+              <div class="status-line"><span class="muted">1. 写入健康记录</span><span class="small">来源：自主录入</span></div>
+              <div class="status-line"><span class="muted">2. 按生效阈值逐分量判定</span><span class="small">等于边界为正常</span></div>
+              <div class="status-line"><span class="muted">3. 异常则生成 1 条 PENDING 预警</span><span class="small">record_id 唯一</span></div>
+              <div class="status-line"><span class="muted">4. 家庭医生查看并处理预警</span><span class="small">不改原始记录</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">原型示例：145/85 mmHg 为虚构演示数值 · 默认阈值仅作演示，待组内确认</div>
+      </section>
+
+      <!-- P-B03 家属代报 -->
+      <section class="screen" id="P-B03">
+        <div class="notice notice-info mb12">
+          <span class="tag tag-family">当前绑定</span>
+          <span><b>林晓（女儿）</b> 当前绑定老人：<b>林秀兰（母亲）</b>，可进行家属代报与记录查询；解绑后立即失效。</span>
+        </div>
+        <div class="row">
+          <div class="col grow" style="flex:1.08;">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">家属代报数据</h3>
+                  <div class="card-sub">为当前绑定老人提交指标，来源由服务端固定为家属上报</div>
+                </div>
+                <span class="tag tag-family">家属上报 FAMILY</span>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label>选择绑定老人</label>
+                  <select class="input"><option>林秀兰（母亲，68 岁）</option></select>
+                </div>
+                <div class="field">
+                  <label>指标类型</label>
+                  <select class="input"><option>血糖</option></select>
+                </div>
+                <div class="field">
+                  <label>血糖值（mmol/L）</label>
+                  <input class="input" value="6.4">
+                  <div class="hint">1 位小数；默认范围 3.9～7.8 mmol/L</div>
+                </div>
+                <div class="field">
+                  <label>测量时间</label>
+                  <input class="input" value="2026-12-30 08:10">
+                </div>
+                <div class="field span2">
+                  <label>数据来源</label>
+                  <input class="input readonly" value="家属上报（FAMILY）· 由服务端按当前登录角色确定" readonly>
+                  <div class="hint">保存时写入 recorder_id = 当前家属用户 ID，device_id 为空</div>
+                </div>
+              </div>
+              <div class="row between center mt16">
+                <span class="muted small">只能为当前绑定老人代报；页面不提供来源修改控件</span>
+                <div class="row">
+                  <span class="btn btn-lg">返回</span>
+                  <span class="btn btn-primary btn-lg">提交代报</span>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="font-size:15px;">提交后判定预览</div>
+              <div class="result-box result-normal mt8">
+                <div class="result-title">正常</div>
+                <div class="small" style="margin-top:4px;color:#25633b;">6.4 mmol/L 在默认阈值 3.9～7.8 内；不生成预警。</div>
+              </div>
+              <div class="hint mt8">若超出范围，将返回异常分量 SINGLE 并生成待处理预警；历史记录判定不会因阈值修改而重算。</div>
+            </div>
+          </div>
+          <div class="col" style="flex:0.92;">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">林秀兰 · 最近记录</h3>
+                  <div class="card-sub">当前绑定老人 · 只读摘要</div>
+                </div>
+                <span class="tag tag-info">只读</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">血压 <span class="num">145/85</span> mmHg</div><div class="record-sub">12-30 09:30 · 自主录入</div></div>
+                <span class="tag tag-abnormal">收缩压偏高</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">血糖 <span class="num">6.4</span> mmol/L</div><div class="record-sub">12-30 08:10 · 家属上报（本次）</div></div>
+                <span class="tag tag-normal">正常</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">心率 <span class="num">78</span> 次/分</div><div class="record-sub">12-30 07:55 · 设备上报</div></div>
+                <span class="tag tag-normal">正常</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">血压 <span class="num">132/84</span> mmHg</div><div class="record-sub">12-29 16:20 · 医生录入</div></div>
+                <span class="tag tag-normal">正常</span>
+              </div>
+              <div class="mt12"><span class="btn btn-sm">查看全部记录</span></div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="font-size:15px;">无绑定老人时的空态</div>
+              <div class="empty mt8" style="padding:16px;">
+                暂无绑定老人，请联系管理员完成绑定<br><span class="small">页面禁用提交按钮，不显示伪造数据</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">原型仅为静态示意 · 林晓、林秀兰均为虚构人物</div>
+      </section>
+
+      <!-- P-B04 健康记录查询 -->
+      <section class="screen" id="P-B04">
+        <div class="card">
+          <div class="row wrap center" style="gap:12px; align-items:flex-end;">
+            <div class="field" style="width:170px;"><label>老人</label><select class="input"><option>林秀兰（母亲）</option></select></div>
+            <div class="field" style="width:140px;"><label>指标类型</label><select class="input"><option>全部指标</option></select></div>
+            <div class="field" style="width:155px;"><label>开始日期</label><input class="input" value="2026-12-01"></div>
+            <div class="field" style="width:155px;"><label>结束日期</label><input class="input" value="2026-12-30"></div>
+            <div class="field" style="width:110px;"><label>每页条数</label><select class="input"><option>10 条</option></select></div>
+            <span class="btn btn-primary">查询</span>
+            <span class="btn">重置</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">健康记录</h3>
+              <div class="card-sub">按测量时间倒序 · 显示来源、异常标识、核实状态与关联预警状态</div>
+            </div>
+            <div class="row" style="gap:8px;">
+              <span class="tag tag-self">自主录入</span><span class="tag tag-family">家属上报</span><span class="tag tag-doctor">医生录入</span><span class="tag tag-device">设备上报</span>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>测量时间</th><th>指标</th><th>结果</th><th>来源</th><th>异常分量</th><th>核实状态</th><th>预警状态</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>12-30 09:30</td><td>血压</td><td class="num">145/85 mmHg</td><td><span class="tag tag-self">自主录入</span></td><td><span class="tag tag-abnormal">收缩压偏高</span></td><td><span class="tag tag-neutral">未核实</span></td><td><span class="tag tag-warn">待处理 PENDING</span></td></tr>
+              <tr><td>12-30 08:10</td><td>血糖</td><td class="num">6.4 mmol/L</td><td><span class="tag tag-family">家属上报</span></td><td><span class="tag tag-neutral">—</span></td><td><span class="tag tag-neutral">未核实</span></td><td><span class="tag tag-neutral">无</span></td></tr>
+              <tr><td>12-30 07:55</td><td>心率</td><td class="num">78 次/分</td><td><span class="tag tag-device">设备上报</span></td><td><span class="tag tag-neutral">—</span></td><td><span class="tag tag-normal">已核实</span></td><td><span class="tag tag-neutral">无</span></td></tr>
+              <tr><td>12-29 16:20</td><td>血压</td><td class="num">132/84 mmHg</td><td><span class="tag tag-doctor">医生录入</span></td><td><span class="tag tag-neutral">—</span></td><td><span class="tag tag-normal">已核实</span></td><td><span class="tag tag-neutral">无</span></td></tr>
+              <tr><td>12-29 09:15</td><td>血氧</td><td class="num">96 %</td><td><span class="tag tag-device">设备上报</span></td><td><span class="tag tag-neutral">—</span></td><td><span class="tag tag-normal">已核实</span></td><td><span class="tag tag-neutral">无</span></td></tr>
+              <tr><td>12-28 15:40</td><td>体重</td><td class="num">58.2 kg</td><td><span class="tag tag-self">自主录入</span></td><td><span class="tag tag-neutral">—</span></td><td><span class="tag tag-neutral">未核实</span></td><td><span class="tag tag-neutral">无</span></td></tr>
+              <tr><td>12-28 08:05</td><td>血压</td><td class="num">158/96 mmHg</td><td><span class="tag tag-device">设备上报</span></td><td><span class="tag tag-abnormal">收缩压、舒张压偏高</span></td><td><span class="tag tag-normal">已核实</span></td><td><span class="tag tag-info">已处理 HANDLED</span></td></tr>
+            </tbody>
+          </table>
+          <div class="pagination">
+            <span>共 28 条 · 当前第 1 / 3 页 · 默认每页 10 条（上限 100 条）</span>
+            <div class="page-btns">
+              <span class="page-btn">上一页</span>
+              <span class="page-btn current">1</span>
+              <span class="page-btn">2</span>
+              <span class="page-btn">3</span>
+              <span class="page-btn">下一页</span>
+            </div>
+          </div>
+        </div>
+        <div class="notice notice-info mt12">
+          <span>筛选条件变化回到第 1 页；无匹配记录时显示“暂无符合条件的健康记录”，<b>不显示为“正常”</b>。</span>
+        </div>
+        <div class="footer-note">原型示例 · 来源与异常分量对应数据库 source / abnormal_components</div>
+      </section>
+
+      <!-- P-B05 医生工作台 -->
+      <section class="screen" id="P-B05">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">负责老人</div><div class="kpi-value">6</div><div class="kpi-note">当前有效负责关系</div></div>
+          <div class="kpi"><div class="kpi-label">待处理预警</div><div class="kpi-value" style="color:var(--danger);">2</div><div class="kpi-note">PENDING · 需查看并处理</div></div>
+          <div class="kpi"><div class="kpi-label">今日新增记录</div><div class="kpi-value">14</div><div class="kpi-note">四类来源合计</div></div>
+          <div class="kpi"><div class="kpi-label">已查看未处理</div><div class="kpi-value" style="color:var(--warning);">1</div><div class="kpi-note">VIEWED · 待填写处理意见</div></div>
+        </div>
+
+        <div class="row mt16">
+          <div class="col grow" style="flex:1.18;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">我负责的老人</h3><div class="card-sub">仅展示当前负责关系内的老人</div></div>
+                <div class="row" style="gap:8px;"><span class="btn btn-sm">查看全部</span></div>
+              </div>
+              <table>
+                <thead><tr><th>老人</th><th>性别 / 年龄</th><th>重点慢病</th><th>最新指标</th><th>判定</th><th>待处理</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><div class="elder-row"><div class="elder-avatar">林</div><b>林秀兰</b></div></td><td>女 / 68</td><td>高血压、糖尿病</td><td class="num">145/85 mmHg</td><td><span class="tag tag-abnormal">收缩压偏高</span></td><td><span class="tag tag-abnormal">1 条</span></td><td><span class="btn btn-sm btn-soft">查看档案</span></td>
+                  </tr>
+                  <tr>
+                    <td><div class="elder-row"><div class="elder-avatar">王</div><b>王建国</b></div></td><td>男 / 72</td><td>2 型糖尿病</td><td class="num">6.4 mmol/L</td><td><span class="tag tag-normal">正常</span></td><td><span class="tag tag-neutral">0</span></td><td><span class="btn btn-sm">查看档案</span></td>
+                  </tr>
+                  <tr>
+                    <td><div class="elder-row"><div class="elder-avatar">周</div><b>周桂英</b></div></td><td>女 / 75</td><td>高血压</td><td class="num">132/84 mmHg</td><td><span class="tag tag-normal">正常</span></td><td><span class="tag tag-neutral">0</span></td><td><span class="btn btn-sm">查看档案</span></td>
+                  </tr>
+                  <tr>
+                    <td><div class="elder-row"><div class="elder-avatar">赵</div><b>赵德明</b></div></td><td>男 / 70</td><td>冠心病</td><td class="num">92 %</td><td><span class="tag tag-abnormal">血氧偏低</span></td><td><span class="tag tag-abnormal">1 条</span></td><td><span class="btn btn-sm btn-soft">查看档案</span></td>
+                  </tr>
+                  <tr>
+                    <td><div class="elder-row"><div class="elder-avatar">孙</div><b>孙玉兰</b></div></td><td>女 / 66</td><td>血脂异常</td><td class="num">58.2 kg</td><td><span class="tag tag-normal">正常</span></td><td><span class="tag tag-neutral">0</span></td><td><span class="btn btn-sm">查看档案</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="hint mt8">无负责老人时显示“暂无负责老人，请联系管理员绑定”，不展示其他医生负责的老人。</div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.82;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">待处理预警</h3><div class="card-sub">按创建时间倒序</div></div>
+                <span class="tag tag-abnormal">2 条待处理</span>
+              </div>
+              <div class="alert-card">
+                <div class="row between center">
+                  <b>林秀兰 · 收缩压偏高</b>
+                  <span class="tag tag-warn">PENDING</span>
+                </div>
+                <div class="small muted mt8">血压 145/85 mmHg · 异常分量：SYSTOLIC</div>
+                <div class="small muted mt8">自主录入 · 12-30 09:30 · 记录 #10023</div>
+                <div class="row mt12" style="gap:8px;">
+                  <span class="btn btn-primary btn-sm">查看并处理</span>
+                  <span class="btn btn-sm">查看档案</span>
+                </div>
+              </div>
+              <div class="alert-card">
+                <div class="row between center">
+                  <b>赵德明 · 血氧偏低</b>
+                  <span class="tag tag-warn">PENDING</span>
+                </div>
+                <div class="small muted mt8">血氧 92 % · 异常分量：SINGLE</div>
+                <div class="small muted mt8">设备上报 · 12-30 08:05 · 记录 #10019</div>
+                <div class="row mt12" style="gap:8px;">
+                  <span class="btn btn-primary btn-sm">查看并处理</span>
+                  <span class="btn btn-sm">查看档案</span>
+                </div>
+              </div>
+              <div class="notice notice-info mt12" style="font-size:12.5px;">
+                打开详情自动标记为“已查看”；处理或忽略必须填写意见。
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">医生工作台为静态示意 · 数据全部虚构 · 不展示非负责老人</div>
+      </section>
+
+      <!-- P-B06 老人健康档案 -->
+      <section class="screen" id="P-B06">
+        <div class="card" style="padding:15px 20px;">
+          <div class="profile-head">
+            <div class="profile-main">
+              <div class="profile-avatar">林</div>
+              <div>
+                <div class="profile-name">林秀兰 <span class="tag tag-info" style="vertical-align:middle;">当前负责</span></div>
+                <div class="small muted" style="margin-top:3px;">女 · 68 岁 · 高血压 / 2 型糖尿病 · 负责医生：陈医生 · 档案版本 v3</div>
+              </div>
+            </div>
+            <div class="row" style="gap:8px;">
+              <span class="btn btn-sm">阈值设置</span>
+              <span class="btn btn-sm">查看全部记录</span>
+              <span class="btn btn-primary btn-sm">编辑档案</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="row mt16">
+          <div class="col grow" style="flex:1.06;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">健康档案</h3><div class="card-sub">当前负责医生可编辑；老人、家属只读</div></div>
+                <span class="tag tag-doctor">医生维护</span>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label>性别</label><select class="input"><option>女（FEMALE）</option></select></div>
+                <div class="field"><label>出生日期</label><input class="input" value="1958-06-12"></div>
+                <div class="field span2"><label>慢病史</label><input class="input" value="高血压（2018 年确诊）、2 型糖尿病（2021 年确诊），规律服药"></div>
+                <div class="field span2"><label>过敏史</label><input class="input" value="青霉素过敏"></div>
+                <div class="field"><label>紧急联系人姓名</label><input class="input" value="林晓（女儿）"></div>
+                <div class="field">
+                  <label>紧急联系人电话</label>
+                  <input class="input" value="138****5621">
+                  <div class="hint">页面展示掩码；提交时由服务端保存完整号码，不写日志</div>
+                </div>
+              </div>
+              <div class="row between center mt16">
+                <span class="muted small">保存将记录 updated_by、updated_at 并校验 version；并发冲突返回 409</span>
+                <div class="row"><span class="btn">取消</span><span class="btn btn-primary">保存档案</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.94;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">近期健康记录</h3><div class="card-sub">最近 4 条</div></div>
+                <span class="btn btn-sm">筛选</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">血压 <span class="num">145/85</span> mmHg</div><div class="record-sub">12-30 09:30 · 自主录入</div></div>
+                <span class="tag tag-abnormal">收缩压偏高</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">血糖 <span class="num">6.4</span> mmol/L</div><div class="record-sub">12-30 08:10 · 家属上报</div></div>
+                <span class="tag tag-normal">正常</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">心率 <span class="num">78</span> 次/分</div><div class="record-sub">12-30 07:55 · 设备上报</div></div>
+                <span class="tag tag-normal">正常</span>
+              </div>
+              <div class="mini-record">
+                <div><div class="record-main">血压 <span class="num">132/84</span> mmHg</div><div class="record-sub">12-29 16:20 · 医生录入</div></div>
+                <span class="tag tag-normal">正常</span>
+              </div>
+              <div class="hint mt8">老人/家属只读访问时不显示“编辑档案”入口；直接调用编辑接口返回 403。</div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="font-size:15px;">档案与记录访问范围</div>
+              <div class="status-line"><span>老人本人</span><span class="tag tag-normal">只读</span></div>
+              <div class="status-line"><span>当前绑定家属</span><span class="tag tag-normal">只读</span></div>
+              <div class="status-line"><span>当前负责医生</span><span class="tag tag-info">读写</span></div>
+              <div class="status-line"><span>管理员</span><span class="tag tag-neutral">无权访问（403）</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">林秀兰为虚构演示人物 · 手机号已掩码 · 无真实个人健康数据</div>
+      </section>
+
+      <!-- P-B07 阈值设置 -->
+      <section class="screen" id="P-B07">
+        <div class="notice notice-info mb12">
+          <span class="tag tag-info">生效规则</span>
+          <span><b>阈值修改仅对之后新记录生效，历史记录判定不重算。</b> 未设置个性化阈值时使用系统默认阈值（演示值，待组内确认）。</span>
+        </div>
+        <div class="row" style="gap:16px;">
+          <div class="col grow" style="flex:1.1;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">阈值设置 · 林秀兰</h3><div class="card-sub">当前负责医生可设置；按指标分量独立保存</div></div>
+                <div class="row" style="gap:8px;">
+                  <select class="input" style="width:120px;height:34px;"><option>林秀兰</option></select>
+                  <select class="input" style="width:110px;height:34px;"><option>血压</option></select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="threshold-box">
+                  <div class="threshold-title"><span>收缩压（SYSTOLIC）</span><span class="tag tag-info">个性化</span></div>
+                  <div class="range-inputs">
+                    <input class="input" value="90"><span class="range-sep">～</span><input class="input" value="140"><span class="unit-inline">mmHg</span>
+                  </div>
+                  <div class="hint">下限 &lt; 上限；等于边界视为正常</div>
+                </div>
+                <div class="threshold-box">
+                  <div class="threshold-title"><span>舒张压（DIASTOLIC）</span><span class="tag tag-neutral">默认</span></div>
+                  <div class="range-inputs">
+                    <input class="input" value="60"><span class="range-sep">～</span><input class="input" value="90"><span class="unit-inline">mmHg</span>
+                  </div>
+                  <div class="hint">未设置个性化时回退默认行（elderlyId=0）</div>
+                </div>
+              </div>
+              <div class="row between center mt16">
+                <span class="muted small">血压必须同时提交 SYSTOLIC 与 DIASTOLIC 两个分量</span>
+                <div class="row">
+                  <span class="btn">取消</span>
+                  <span class="btn btn-danger">恢复默认</span>
+                  <span class="btn btn-primary">保存阈值</span>
+                </div>
+              </div>
+              <div class="hint hint-danger mt8">“恢复默认”将删除该老人该指标个性化阈值行，操作前需二次确认。</div>
+            </div>
+            <div class="card">
+              <div class="card-head" style="margin-bottom:10px;">
+                <h3 class="card-title" style="font-size:15px;">其他指标当前生效阈值</h3>
+                <span class="card-sub">均为默认阈值 · 演示口径</span>
+              </div>
+              <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);gap:10px;">
+                <div class="threshold-box"><div class="threshold-title"><span>血糖 SINGLE</span><span class="tag tag-neutral">默认</span></div><div class="num" style="font-size:18px;">3.9 ～ 7.8 <span class="small muted" style="font-weight:500;">mmol/L</span></div></div>
+                <div class="threshold-box"><div class="threshold-title"><span>心率 SINGLE</span><span class="tag tag-neutral">默认</span></div><div class="num" style="font-size:18px;">60 ～ 100 <span class="small muted" style="font-weight:500;">次/分</span></div></div>
+                <div class="threshold-box"><div class="threshold-title"><span>体重 SINGLE</span><span class="tag tag-neutral">默认</span></div><div class="num" style="font-size:18px;">35 ～ 120 <span class="small muted" style="font-weight:500;">kg</span></div></div>
+                <div class="threshold-box"><div class="threshold-title"><span>血氧 SINGLE</span><span class="tag tag-neutral">默认</span></div><div class="num" style="font-size:18px;">95 ～ 100 <span class="small muted" style="font-weight:500;">%</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.9;">
+            <div class="card">
+              <div class="card-head"><h3 class="card-title">当前生效阈值（合并后）</h3><span class="tag tag-neutral">只读预览</span></div>
+              <div class="status-line"><span>收缩压 SYSTOLIC</span><span><b class="num">90 ～ 140</b> mmHg <span class="tag tag-info">个性化</span></span></div>
+              <div class="status-line"><span>舒张压 DIASTOLIC</span><span><b class="num">60 ～ 90</b> mmHg <span class="tag tag-neutral">默认</span></span></div>
+              <div class="hint mt8">合并规则：按分量优先读取该老人个性化行，缺失分量回退至 elderlyId=0 的系统默认行。</div>
+            </div>
+            <div class="card">
+              <div class="card-title" style="font-size:15px;">示例：修改后的影响</div>
+              <div class="compare-row"><span>历史记录 12-28 血压 138/86</span><span>仍按当时阈值判定，不重算</span></div>
+              <div class="compare-row"><span>新记录 12-30 09:30 血压 145/85</span><span>保存时按最新生效阈值判定</span></div>
+              <div class="compare-row"><span>保存后发现下限 ≥ 上限</span><span>返回 400，不落库</span></div>
+              <div class="compare-row"><span>非负责医生调用</span><span>返回 403，不泄露阈值</span></div>
+              <div class="notice notice-warning mt12" style="font-size:12.5px;">阈值与默认范围仅作演示配置，不作为医学诊断标准；待组内确认。</div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">阈值可视化示意 · 恢复默认与忽略预警等操作均需二次确认</div>
+      </section>
+
+      <!-- P-B08 预警详情与处理 -->
+      <section class="screen" id="P-B08">
+        <div class="card" style="padding:15px 20px;">
+          <div class="row between center">
+            <div>
+              <div class="row center" style="gap:10px;">
+                <h2 style="margin:0;font-size:19px;font-weight:700;">林秀兰 · 收缩压偏高</h2>
+                <span class="tag tag-warn">已查看 VIEWED</span>
+                <span class="tag tag-neutral">预警 #A-10021</span>
+              </div>
+              <div class="small muted" style="margin-top:4px;">创建时间：2026-12-30 09:30 · 家庭医生：陈医生 · 关联记录 #10023</div>
+            </div>
+            <div class="row" style="gap:8px;">
+              <span class="btn btn-sm">查看档案</span>
+              <span class="btn btn-sm">返回预警列表</span>
+            </div>
+          </div>
+          <div class="step-row mt12">
+            <span class="step done"><span class="step-dot">1</span>PENDING 待处理</span>
+            <span class="arrow">→</span>
+            <span class="step current"><span class="step-dot">2</span>VIEWED 已查看</span>
+            <span class="arrow">→</span>
+            <span class="step"><span class="step-dot">3</span>HANDLED / IGNORED 终态</span>
+          </div>
+        </div>
+
+        <div class="row mt16">
+          <div class="col grow" style="flex:1.02;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">关联原始健康记录</h3><div class="card-sub">只读 · 处理预警不修改原始记录</div></div>
+                <span class="tag tag-neutral">记录 #10023</span>
+              </div>
+              <div class="result-box result-abnormal">
+                <div class="row between center">
+                  <div><div class="small muted">血压</div><div style="font-size:26px;font-weight:700;margin-top:2px;">145/85 <span class="small muted" style="font-weight:500;">mmHg</span></div></div>
+                  <div style="text-align:right;"><div class="small" style="color:#7a2b2b;">异常分量 abnormalComponents</div><div class="tag tag-abnormal" style="margin-top:5px;">SYSTOLIC（收缩压偏高）</div></div>
+                </div>
+              </div>
+              <div class="mt12">
+                <div class="compare-row"><span>测量时间</span><span>2026-12-30 09:30</span></div>
+                <div class="compare-row"><span>数据来源</span><span><span class="tag tag-self">自主录入</span> 林秀兰（本人）</span></div>
+                <div class="compare-row"><span>判定阈值</span><span>收缩压 90～140 mmHg（个性化上限 140）</span></div>
+                <div class="compare-row"><span>核实状态</span><span><span class="tag tag-neutral">未核实</span></span></div>
+              </div>
+              <div class="hint mt8">原始记录数值、来源、is_abnormal 与 abnormal_components 不因处理预警而改变。</div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.98;">
+            <div class="card">
+              <div class="card-head"><h3 class="card-title">处理预警</h3><span class="tag tag-warn">已查看</span></div>
+              <div class="field">
+                <label>处理意见（必填）</label>
+                <textarea class="input" placeholder="请填写处理意见（去空白后 1～500 字），例如：已电话联系老人，建议休息后复测并继续监测。"></textarea>
+                <div class="row between mt8">
+                  <span class="hint">处理和忽略均须填写意见；意见将留痕保存。</span>
+                  <span class="small muted">0 / 500</span>
+                </div>
+              </div>
+              <div class="row mt12" style="gap:10px;">
+                <span class="btn btn-primary grow" style="height:40px;">标记已处理（HANDLED）</span>
+                <span class="btn btn-danger grow" style="height:40px;">忽略预警（IGNORED）</span>
+              </div>
+              <div class="notice notice-warning mt12" style="font-size:12.5px;">
+                忽略前需二次确认；HANDLED / IGNORED 为终态，不可回退。PENDING 或终态直接操作返回 409。
+              </div>
+              <div class="divider"></div>
+              <div class="card-title" style="font-size:14px;margin-bottom:6px;">操作留痕</div>
+              <div class="status-line"><span class="muted">09:30 创建预警</span><span class="small">系统 · PENDING</span></div>
+              <div class="status-line"><span class="muted">09:42 标记已查看</span><span class="small">陈医生 · VIEWED</span></div>
+              <div class="status-line"><span class="muted">处理结果</span><span class="small">待填写意见后提交</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">预警与记录均为虚构演示数据 · 打开详情自动标记已查看（重复标记幂等）</div>
+      </section>
+
+      <!-- P-B09 设备上报（首次） -->
+      <section class="screen" id="P-B09">
+        <div class="card" style="padding:14px 20px;">
+          <div class="device-banner">
+            <div class="left">
+              <span class="device-chip">模拟测试 · 仅联调用</span>
+              <b>可穿戴设备上报（首次）</b>
+              <span class="small muted">隐藏测试页，不进入老人 / 家属 / 医生日常菜单</span>
+            </div>
+            <span class="tag tag-neutral">开发 / 联调入口</span>
+          </div>
+        </div>
+
+        <div class="row mt16">
+          <div class="col grow" style="flex:1.02;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">模拟请求</h3><div class="card-sub">设备凭证与用户令牌分开校验，不依赖登录态</div></div>
+                <span class="tag tag-device">POST /api/health/device/reports</span>
+              </div>
+              <div class="field">
+                <label>请求头 Header</label>
+                <div class="code-block"><span class="code-key">X-Device-Id</span>: DEV-SIM-001
+<span class="code-key">Content-Type</span>: application/json</div>
+              </div>
+              <div class="field mt12">
+                <label>请求体（deviceToken 脱敏展示）</label>
+                <div class="code-block">{
+  <span class="code-key">"deviceToken"</span>: "***",
+  <span class="code-key">"elderlyId"</span>: 1001,
+  <span class="code-key">"indicatorType"</span>: "BLOOD_PRESSURE",
+  <span class="code-key">"systolic"</span>: 145,
+  <span class="code-key">"diastolic"</span>: 85,
+  <span class="code-key">"measuredAt"</span>: "2026-12-30T09:30:00+08:00"
 }</div>
-        <div class="muted">响应示例：</div>
-        <div class="code">{
-  "code": 0,
-  "message": "ok",
-  "data": {
-    "recordId": 30051,
-    "duplicate": false,
-    "isAbnormal": true
+              </div>
+              <div class="hint">不提交 source / recorderId：来源由服务端固定为 DEVICE，deviceId 取自请求头。</div>
+              <div class="row mt12" style="gap:8px;">
+                <span class="btn btn-primary">发送模拟上报</span>
+                <span class="btn">重置示例</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.98;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">响应结果</h3><div class="card-sub">首次上报：写入健康记录并触发异常判定</div></div>
+                <span class="tag tag-normal">200 OK</span>
+              </div>
+              <div class="code-block">{
+  <span class="code-key">"code"</span>: 0,
+  <span class="code-key">"data"</span>: {
+    <span class="code-key">"recordId"</span>: 10023,
+    <span class="code-key">"duplicate"</span>: false,
+    <span class="code-key">"isAbnormal"</span>: true,
+    <span class="code-key">"abnormalComponents"</span>: ["SYSTOLIC"]
   }
 }</div>
-        <div class="box tight alert">心率 112 次/分超出默认阈值，生成待处理预警。</div>
-      </div>
-    </div>
-    <div class="screen">
-      <div class="caption">P-B10 设备重复上报（幂等）</div>
-      <div class="phone">
-        <div class="appbar"><span>重复上报去重</span><span>POST /api/health/device/report</span></div>
-        <div class="muted">相同 deviceId + measuredAt 再次提交：</div>
-        <div class="code">{
-  "deviceId": "band-001",
-  "elderlyId": 1001,
-  "indicatorType": "HEART_RATE",
-  "valueNum": 112,
-  "measuredAt": "2027-03-20T08:30:00",
-  "deviceToken": "***"
+              <div class="result-box result-abnormal mt12">
+                <div class="result-title">首次上报 · 收缩压偏高</div>
+                <div class="small" style="margin-top:4px;color:#7a2b2b;">新增 1 条健康记录（#10023，来源：设备上报），同一事务新增 1 条 PENDING 预警。</div>
+              </div>
+              <div class="status-line mt8"><span class="muted">去重键</span><span class="small">deviceId + indicatorType + measuredAt</span></div>
+              <div class="status-line"><span class="muted">设备绑定校验</span><span class="small">DEV-SIM-001 绑定 elderlyId=1001</span></div>
+              <div class="row mt12" style="gap:8px;">
+                <span class="btn btn-sm">查看关联记录</span>
+                <span class="btn btn-sm">查看生成的预警</span>
+              </div>
+            </div>
+            <div class="notice notice-warning mt12" style="font-size:12.5px;">
+              凭证无效或设备禁用返回 401；设备绑定老人不一致返回 403；不暴露 tokenHash、堆栈或内部 SQL。
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">模拟测试页 · 设备标识、令牌示例与数值均为虚构 · 设备上报页不在日常菜单中</div>
+      </section>
+
+      <!-- P-B10 设备重复上报（幂等） -->
+      <section class="screen" id="P-B10">
+        <div class="card" style="padding:14px 20px;">
+          <div class="device-banner">
+            <div class="left">
+              <span class="device-chip">模拟测试 · 仅联调用</span>
+              <b>可穿戴设备重复上报（幂等）</b>
+              <span class="small muted">相同三键再次上报，返回原记录，不新增记录或预警</span>
+            </div>
+            <span class="tag tag-neutral">幂等验证</span>
+          </div>
+        </div>
+
+        <div class="row mt16">
+          <div class="col grow" style="flex:1.02;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">重复请求（与 P-B09 相同）</h3><div class="card-sub">相同设备、指标类型与测量时间</div></div>
+                <span class="tag tag-device">POST /api/health/device/reports</span>
+              </div>
+              <div class="field">
+                <label>请求头 Header</label>
+                <div class="code-block"><span class="code-key">X-Device-Id</span>: DEV-SIM-001
+<span class="code-key">Content-Type</span>: application/json</div>
+              </div>
+              <div class="field mt12">
+                <label>请求体（deviceToken 脱敏展示）</label>
+                <div class="code-block">{
+  <span class="code-key">"deviceToken"</span>: "***",
+  <span class="code-key">"elderlyId"</span>: 1001,
+  <span class="code-key">"indicatorType"</span>: "BLOOD_PRESSURE",
+  <span class="code-key">"systolic"</span>: 145,
+  <span class="code-key">"diastolic"</span>: 85,
+  <span class="code-key">"measuredAt"</span>: "2026-12-30T09:30:00+08:00"
 }</div>
-        <div class="muted">响应示例：</div>
-        <div class="code">{
-  "code": 0,
-  "message": "duplicate",
-  "data": {
-    "recordId": 30051,
-    "duplicate": true
+              </div>
+              <div class="row between center mt12">
+                <span class="muted small">三键：DEV-SIM-001 + BLOOD_PRESSURE + 2026-12-30 09:30</span>
+                <span class="btn btn-primary">发送重复上报</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col" style="flex:0.98;">
+            <div class="card">
+              <div class="card-head">
+                <div><h3 class="card-title">响应结果</h3><div class="card-sub">幂等返回原记录</div></div>
+                <span class="tag tag-normal">200 OK</span>
+              </div>
+              <div class="code-block">{
+  <span class="code-key">"code"</span>: 0,
+  <span class="code-key">"data"</span>: {
+    <span class="code-key">"recordId"</span>: 10023,
+    <span class="code-key">"duplicate"</span>: true,
+    <span class="code-key">"isAbnormal"</span>: true,
+    <span class="code-key">"abnormalComponents"</span>: ["SYSTOLIC"]
   }
 }</div>
-        <div class="box tight ok">未新增记录，未重复生成预警。</div>
-      </div>
-    </div>
-  </div>
-</section>
+              <div class="result-box result-normal mt12">
+                <div class="result-title">重复上报 · 未新增记录与预警</div>
+                <div class="small" style="margin-top:4px;color:#25633b;">返回原 recordId=10023、duplicate=true，不重新插入健康记录，也不重复生成预警。</div>
+              </div>
+              <div class="mt8">
+                <div class="compare-row"><span>首次上报（P-B09）</span><span>新增记录 1 · 新增预警 1 · duplicate=false</span></div>
+                <div class="compare-row"><span>重复上报（P-B10）</span><span>新增记录 0 · 新增预警 0 · duplicate=true</span></div>
+                <div class="compare-row"><span>并发唯一键冲突</span><span>捕获后按三键重查并返回原记录</span></div>
+                <div class="compare-row"><span>预检查与并发窗口</span><span>唯一键 uk_health_record_device 兜底</span></div>
+              </div>
+            </div>
+            <div class="notice notice-info mt12" style="font-size:12.5px;">
+              唯一键定义为 (device_id, indicator_type, measured_at)，非设备来源记录 device_id 为空，不参与设备三键去重。
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">模拟测试页 · 用于原型说明与联调沟通 · 非真实设备接入</div>
+      </section>
 
-</main>
-<footer>
-  健康监测模块需求分析原型（B） · 静态示意，无外部依赖 · 数据均为虚构示例 · 完整四端原型由团队统一汇总。
-</footer>
+    </div>
+  </main>
+</div>
+
 <script>
-document.querySelectorAll('.tab').forEach(function (btn) {
-  btn.addEventListener('click', function () {
-    document.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('active'); });
-    document.querySelectorAll('.role-panel').forEach(function (p) { p.classList.remove('active'); });
-    btn.classList.add('active');
-    var panel = document.getElementById(btn.getAttribute('data-role'));
-    if (panel) { panel.classList.add('active'); }
+  const MENUS = {
+    elder: ["健康首页", "录入数据", "健康记录", "健康资讯", "沟通消息", "我的报告", "个人中心"],
+    family: ["健康首页", "家属代报", "健康记录", "健康资讯", "沟通消息", "我的报告", "个人中心"],
+    doctor: ["医生工作台", "我负责的老人", "健康档案", "趋势分析", "报告管理", "健康资讯", "沟通消息", "个人中心"],
+    device: ["设备上报（首次）", "重复上报演示"]
+  };
+  const ROLES = {
+    elder: { label: "老人服务", name: "林秀兰", role: "老人 · ELDER", avatar: "林" },
+    family: { label: "家属服务", name: "林晓", role: "家属 · FAMILY", avatar: "晓" },
+    doctor: { label: "医生工作台", name: "陈医生", role: "家庭医生 · DOCTOR", avatar: "医" },
+    device: { label: "模拟测试 · 仅联调用", name: "模拟设备", role: "测试人员 / 设备", avatar: "测" }
+  };
+  const CONFIG = {
+    "P-B01": { role: "elder", active: "健康首页", crumb: "健康监测 / 老人端 / 健康首页", title: "健康首页" },
+    "P-B02": { role: "elder", active: "录入数据", crumb: "健康监测 / 老人端 / 录入健康数据", title: "录入健康数据" },
+    "P-B03": { role: "family", active: "家属代报", crumb: "健康监测 / 家属端 / 家属代报", title: "家属代报数据" },
+    "P-B04": { role: "family", active: "健康记录", crumb: "健康监测 / 家属端 / 健康记录查询", title: "健康记录查询" },
+    "P-B05": { role: "doctor", active: "医生工作台", crumb: "健康监测 / 医生端 / 医生工作台", title: "医生工作台", badge: "2" },
+    "P-B06": { role: "doctor", active: "健康档案", crumb: "健康监测 / 医生端 / 老人健康档案", title: "老人健康档案" },
+    "P-B07": { role: "doctor", active: "健康档案", crumb: "健康监测 / 医生端 / 阈值设置", title: "阈值设置" },
+    "P-B08": { role: "doctor", active: "医生工作台", crumb: "健康监测 / 医生端 / 预警详情与处理", title: "预警详情与处理", badge: "2" },
+    "P-B09": { role: "device", active: "设备上报（首次）", crumb: "健康监测 / 模拟测试 / 设备上报（首次）", title: "设备上报（首次）" },
+    "P-B10": { role: "device", active: "重复上报演示", crumb: "健康监测 / 模拟测试 / 设备重复上报", title: "设备重复上报（幂等）" }
+  };
+
+  const params = new URLSearchParams(location.search);
+  let screen = (params.get("screen") || "P-B01").toUpperCase();
+  if (!CONFIG[screen]) screen = "P-B01";
+  const cfg = CONFIG[screen];
+  const role = ROLES[cfg.role];
+
+  document.getElementById("side-label").textContent = role.label;
+  document.getElementById("user-name").textContent = role.name;
+  document.getElementById("user-role").textContent = role.role;
+  document.getElementById("user-avatar").textContent = role.avatar;
+  document.getElementById("crumb").textContent = cfg.crumb;
+  document.getElementById("page-title").textContent = cfg.title;
+  document.getElementById("page-code").textContent = screen;
+
+  const nav = document.getElementById("nav");
+  MENUS[cfg.role].forEach(function (item) {
+    const div = document.createElement("div");
+    div.className = "nav-item" + (item === cfg.active ? " active" : "");
+    const badge = (cfg.badge && item === "医生工作台") ? '<span class="nav-badge">' + cfg.badge + '</span>' : "";
+    div.innerHTML = '<span class="nav-dot"></span><span>' + item + '</span>' + badge;
+    nav.appendChild(div);
   });
-});
+
+  const target = document.getElementById(screen);
+  if (target) target.classList.add("active");
 </script>
 </body>
 </html>
