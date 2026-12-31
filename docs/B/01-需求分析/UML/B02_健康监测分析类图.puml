@@ -1,102 +1,112 @@
 @startuml
+' B02 健康监测模块分析类图（对齐团队设计规格六表与修订版需求口径）
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam classAttributeIconSize 0
-hide circle
-title B-UC 健康监测模块分析类图（域模型，第三讲需求工程格式）
-
-class "ElderlyProfile（老人健康档案）" as ElderlyProfile {
-  id : Long
-  name : String
-  gender : String
-  birthDate : Date
-  medicalHistory : String
-  allergy : String
-  emergencyContact : String
-  --
-  viewProfile()
-  updateProfile()
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #11665B
+  HeaderBackgroundColor #E8F3F0
+  FontColor #193831
+  ArrowColor #52726B
 }
 
-class "HealthRecord（健康记录）" as HealthRecord {
-  id : Long
-  elderlyId : Long
-  indicatorCode : String
-  systolic : Integer
-  diastolic : Integer
-  valueNum : BigDecimal
-  unit : String
-  measuredAt : LocalDateTime
-  source : Source
-  recorderId : Long
-  deviceId : String
-  isAbnormal : Boolean
-  --
-  saveRecord()
-  markAbnormal(flag : Boolean)
+class HealthProfile <<老人健康档案>> {
+  +elderlyId : Long <<PK>>
+  +gender : String [MALE/FEMALE]
+  +birthDate : LocalDate
+  +medicalHistory : String
+  +allergy : String
+  +emergencyContactName : String
+  +emergencyContactPhone : String
+  +updatedBy : Long
+  +version : Integer
+  +createdAt : LocalDateTime
+  +updatedAt : LocalDateTime
+}
+class HealthIndicator <<指标字典>> {
+  +indicatorType : String <<PK>>
+  +name : String
+  +unit : String
+  +scale : Integer
+  +validMin : BigDecimal
+  +validMax : BigDecimal
+  +componentCount : Integer [1/2]
+}
+class HealthDevice <<设备>> {
+  +id : Long <<PK>>
+  +deviceId : String <<UK>>
+  +elderlyId : Long
+  +tokenHash : String
+  +status : String [ENABLED/DISABLED]
+  +createdAt : LocalDateTime
+}
+class HealthRecord <<健康记录>> {
+  +id : Long <<PK>>
+  +elderlyId : Long
+  +indicatorType : String <<FK>>
+  +systolic : Integer
+  +diastolic : Integer
+  +valueNum : BigDecimal
+  +unit : String
+  +measuredAt : LocalDateTime
+  +source : String [SELF/FAMILY/DOCTOR/DEVICE]
+  +recorderId : Long
+  +deviceId : String
+  +isAbnormal : Integer [0/1]
+  +abnormalComponents : String
+  +verified : Integer [0/1]
+  +verifiedBy : Long
+  +verifiedAt : LocalDateTime
+  +createdAt : LocalDateTime
+}
+class HealthThreshold <<阈值>> {
+  +id : Long <<PK>>
+  +elderlyId : Long [0=系统默认]
+  +indicatorType : String <<FK>>
+  +component : String [SYSTOLIC/DIASTOLIC/SINGLE]
+  +lowerLimit : BigDecimal
+  +upperLimit : BigDecimal
+  +updatedBy : Long
+  +updatedAt : LocalDateTime
+}
+class HealthAlert <<异常预警>> {
+  +id : Long <<PK>>
+  +recordId : Long <<FK,UK>>
+  +elderlyId : Long
+  +indicatorType : String
+  +abnormalComponents : String
+  +status : String [PENDING/VIEWED/HANDLED/IGNORED]
+  +handleNote : String
+  +viewedAt : LocalDateTime
+  +handledBy : Long
+  +handledAt : LocalDateTime
+  +createdAt : LocalDateTime
 }
 
-class "Indicator（健康指标）" as Indicator {
-  code : String
-  name : String
-  unit : String
-  precision : Integer
-  minValid : BigDecimal
-  maxValid : BigDecimal
-  --
-  validateValue(value : BigDecimal)
-}
+HealthProfile "1" -- "0..*" HealthRecord : 老人档案
+HealthProfile "1" -- "0..*" HealthThreshold : 个性化阈值
+HealthProfile "1" -- "0..*" HealthAlert : 预警冗余老人
+HealthProfile "1" -- "0..*" HealthDevice : 绑定设备
+HealthIndicator "1" -- "0..*" HealthRecord : 指标类型
+HealthIndicator "1" -- "0..*" HealthThreshold : 指标类型
+HealthRecord "1" -- "0..1" HealthAlert : 异常记录至多一条
+HealthDevice "1" -- "0..*" HealthRecord : deviceId 逻辑引用
 
-class "HealthThreshold（阈值规则）" as HealthThreshold {
-  id : Long
-  elderlyId : Long
-  indicatorCode : String
-  minValue : BigDecimal
-  maxValue : BigDecimal
-  isDefault : Boolean
-  --
-  setThreshold(min : BigDecimal, max : BigDecimal)
-  restoreDefault()
-  judge(value : BigDecimal)
-}
-
-class "HealthAlert（异常预警）" as HealthAlert {
-  id : Long
-  elderlyId : Long
-  recordId : Long
-  level : String
-  status : AlertStatus
-  handleNote : String
-  handledBy : Long
-  handledAt : LocalDateTime
-  --
-  createAlert(recordId : Long)
-  markViewed()
-  handle(note : String)
-  ignore(note : String)
-}
-
-' 关联：两端标注多重性与角色名，关联名后 > 表示导航方向
-ElderlyProfile "1" -- "0..*" HealthRecord : 拥有（profile → records） >
-ElderlyProfile "1" -- "0..*" HealthThreshold : 设置（profile → thresholds） >
-Indicator "1" -- "0..*" HealthRecord : 计量（indicator → records） >
-Indicator "1" -- "0..*" HealthThreshold : 约束（indicator → thresholds） >
-HealthRecord "1" -- "0..1" HealthAlert : 触发（record → alert） >
-
-note right of HealthRecord
-  source 取值：SELF / FAMILY / DOCTOR / DEVICE；
-  血压存 systolic + diastolic，其余指标存 valueNum；
-  设备数据以 deviceId + measuredAt 幂等去重。
+note bottom of HealthRecord
+  血压：systolic 与 diastolic 同时有值，valueNum 为空
+  其他指标：valueNum 有值，systolic/diastolic 为空
+  异常分量仅存 abnormal_components（SYSTOLIC/DIASTOLIC/SINGLE
+  或逗号组合），不设方向字段；方向文字由界面按阈值解释（待确认）
 end note
-
-note right of HealthThreshold
-  个性化阈值优先，未配置时使用默认阈值；
-  区间内（含边界）正常，区间外异常；
-  修改阈值不回改历史记录与既有预警。
+note bottom of HealthThreshold
+  elderlyId=0 为系统默认阈值行；uk(elderlyId, indicatorType, component)
+  生效阈值按分量合并：个性化优先、默认兜底；
+  阈值修改仅影响后续新记录，历史判定不重算
 end note
-
-note right of HealthAlert
-  status 取值：PENDING（待处理）→ VIEWED（已查看）
-  → HANDLED（已处理）/ IGNORED（已忽略）；
-  处理意见 handleNote 必填。
+note bottom of HealthAlert
+  仅物理外键：record_id → health_record(id)，且 record_id 唯一
+  elderly_id、indicator_type、abnormal_components 为冗余快照；
+  status 只允许 PENDING→VIEWED→HANDLED/IGNORED
 end note
 @enduml

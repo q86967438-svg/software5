@@ -1,174 +1,188 @@
 @startuml
 skinparam shadowing false
-skinparam classAttributeIconSize 0
 skinparam defaultFontName "Microsoft YaHei"
 skinparam defaultFontSize 12
 skinparam classBorderColor #35564f
 skinparam classBackgroundColor #ffffff
 skinparam arrowColor #35564f
-hide circle
-title B07 健康监测模块领域类图（实体、值对象与枚举）
+skinparam nodesep 24
+skinparam ranksep 34
+hide empty members
+title B07 健康监测模块领域类图（6 实体与枚举，团队基线对齐稿）
 
-package "domain / entity（领域实体与值对象）" {
-  class ElderlyProfile <<entity>> {
-    - elderlyId : Long
-    - gender : String
-    - birthDate : LocalDate
-    - medicalHistory : String
-    - allergy : String
-    - emergencyContact : String
-    - updatedBy : Long
-    - updatedAt : LocalDateTime
-    - createdAt : LocalDateTime
-    + update(gender, birthDate, medicalHistory, allergy, emergencyContact, updatedBy, now) : void
-  }
-
-  enum Indicator <<enumeration>> {
-    BLOOD_PRESSURE_SYSTOLIC
-    BLOOD_PRESSURE_DIASTOLIC
-    BLOOD_GLUCOSE
-    HEART_RATE
-    WEIGHT
-    SPO2
-    - indicatorType : IndicatorType
-    - component : ThresholdComponent
-    - unit : String
-    - precision : int
-    - validMin : BigDecimal
-    - validMax : BigDecimal
-    + validate(value : BigDecimal) : void
-    + {static} componentsOf(type : IndicatorType) : List<Indicator>
-    + {static} of(type : IndicatorType, component : ThresholdComponent) : Indicator
-  }
-
-  class HealthRecord <<entity>> {
-    - id : Long
-    - elderlyId : Long
-    - indicatorType : IndicatorType
-    - systolic : Integer
-    - diastolic : Integer
-    - valueNum : BigDecimal
-    - measuredAt : LocalDateTime
-    - source : RecordSource
-    - recorderId : Long
-    - deviceId : String
-    - isAbnormal : Boolean
-    - abnormalComponents : Set<ThresholdComponent>
-    - abnormalDirections : Map<ThresholdComponent, AbnormalDirection>
-    - verified : Boolean
-    - verifiedBy : Long
-    - verifiedAt : LocalDateTime
-    - createdAt : LocalDateTime
-    + judge(thresholds : Map<ThresholdComponent, HealthThreshold>) : AbnormalEvaluation
-    + markAbnormal(eval : AbnormalEvaluation) : void
-    + verify(doctorId : Long, now : LocalDateTime) : void
-  }
-
-  class HealthThreshold <<entity>> {
-    - id : Long
-    - elderlyId : Long
-    - indicatorType : IndicatorType
-    - component : ThresholdComponent
-    - lowerLimit : BigDecimal
-    - upperLimit : BigDecimal
-    - isDefault : Boolean
-    - updatedBy : Long
-    - updatedAt : LocalDateTime
-    + contains(value : BigDecimal) : boolean
-    + validateRange() : void
-  }
-
-  class HealthAlert <<entity>> {
-    - id : Long
-    - recordId : Long
-    - status : AlertStatus
-    - handleNote : String
-    - handledBy : Long
-    - handledAt : LocalDateTime
-    - createdAt : LocalDateTime
-    - updatedAt : LocalDateTime
-    + markViewed() : boolean
-    + handle(note : String, doctorId : Long, now : LocalDateTime) : void
-    + ignore(note : String, doctorId : Long, now : LocalDateTime) : void
-  }
-
-  class HealthDevice <<entity，支撑表>> {
-    - deviceId : String
-    - elderlyId : Long
-    - tokenHash : String
-    - status : DeviceStatus
-    - boundAt : LocalDateTime
-    + isEnabled() : boolean
-  }
-
-  class AbnormalEvaluation <<value object>> {
-    + isAbnormal : boolean
-    + components : Set<ThresholdComponent>
-    + directions : Map<ThresholdComponent, AbnormalDirection>
-  }
+class HealthProfile <<entity>> {
+  - elderlyId : Long
+  - gender : String
+  - birthDate : LocalDate
+  - medicalHistory : String
+  - allergy : String
+  - emergencyContactName : String
+  - emergencyContactPhone : String
+  - updatedBy : Long
+  - version : int
+  - createdAt : LocalDateTime
+  - updatedAt : LocalDateTime
+  + update(ProfileRequest, int) : void
 }
 
-package "enums（枚举字典）" {
-  enum IndicatorType <<enumeration>> {
-    BLOOD_PRESSURE
-    BLOOD_GLUCOSE
-    HEART_RATE
-    WEIGHT
-    SPO2
-  }
-
-  enum ThresholdComponent <<enumeration>> {
-    SYSTOLIC
-    DIASTOLIC
-    SINGLE
-  }
-
-  enum RecordSource <<enumeration>> {
-    SELF
-    FAMILY
-    DOCTOR
-    DEVICE
-  }
-
-  enum AlertStatus <<enumeration>> {
-    PENDING
-    VIEWED
-    HANDLED
-    IGNORED
-  }
-
-  enum AbnormalDirection <<enumeration>> {
-    HIGH
-    LOW
-  }
-
-  enum DeviceStatus <<enumeration>> {
-    ENABLED
-    DISABLED
-  }
+class HealthRecord <<entity>> {
+  - id : Long
+  - elderlyId : Long
+  - indicatorType : IndicatorType
+  - systolic : Integer
+  - diastolic : Integer
+  - valueNum : BigDecimal
+  - unit : String
+  - measuredAt : LocalDateTime
+  - source : DataSource
+  - recorderId : Long
+  - deviceId : String
+  - isAbnormal : boolean
+  - abnormalComponents : String
+  - verified : boolean
+  - verifiedBy : Long
+  - verifiedAt : LocalDateTime
+  - createdAt : LocalDateTime
+  + isBloodPressure() : boolean
 }
 
-' ---- 领域实体关系 ----
-ElderlyProfile "1" -- "0..*" HealthRecord : 拥有
-ElderlyProfile "1" -- "0..*" HealthThreshold : 个性化阈值\n（默认行 elderlyId 为空）
+class HealthThreshold <<entity>> {
+  - id : Long
+  - elderlyId : Long
+  - indicatorType : IndicatorType
+  - component : Component
+  - lowerLimit : BigDecimal
+  - upperLimit : BigDecimal
+  - updatedBy : Long
+  - updatedAt : LocalDateTime
+  + contains(BigDecimal) : boolean
+}
+
+class HealthAlert <<entity>> {
+  - id : Long
+  - recordId : Long
+  - elderlyId : Long
+  - indicatorType : IndicatorType
+  - abnormalComponents : String
+  - status : AlertStatus
+  - handleNote : String
+  - viewedAt : LocalDateTime
+  - handledBy : Long
+  - handledAt : LocalDateTime
+  - createdAt : LocalDateTime
+  + markViewed() : void
+  + handle(String) : void
+  + ignore(String) : void
+}
+
+class HealthDevice <<entity>> {
+  - id : Long
+  - deviceId : String
+  - elderlyId : Long
+  - tokenHash : String
+  - status : DeviceStatus
+  - createdAt : LocalDateTime
+}
+
+class HealthIndicator <<entity>> {
+  - indicatorType : IndicatorType
+  - name : String
+  - unit : String
+  - scale : int
+  - validMin : BigDecimal
+  - validMax : BigDecimal
+  - componentCount : int
+  + validate(Measure) : void
+}
+
+enum IndicatorType {
+  BLOOD_PRESSURE
+  BLOOD_GLUCOSE
+  HEART_RATE
+  WEIGHT
+  SPO2
+}
+
+enum Component {
+  SYSTOLIC
+  DIASTOLIC
+  SINGLE
+}
+
+enum DataSource {
+  SELF
+  FAMILY
+  DOCTOR
+  DEVICE
+}
+
+enum AlertStatus {
+  PENDING
+  VIEWED
+  HANDLED
+  IGNORED
+}
+
+enum DeviceStatus {
+  ENABLED
+  DISABLED
+}
+
+HealthProfile "1" -- "0..*" HealthRecord : 拥有
+HealthProfile "1" -- "0..*" HealthThreshold : 个性化阈值
+HealthProfile "1" -- "0..*" HealthDevice : 绑定
+HealthIndicator "1" -- "0..*" HealthRecord : 计量
+HealthIndicator "1" -- "0..*" HealthThreshold : 分量规则
+HealthDevice "0..1" -- "0..*" HealthRecord : 设备上报
 HealthRecord "1" -- "0..1" HealthAlert : 触发
-HealthDevice "1" -- "0..*" HealthRecord : 上报
-Indicator "1" -- "0..*" HealthThreshold : 定义分量上下限
-Indicator "1" -- "0..*" HealthRecord : 定义数值口径
-HealthRecord ..> AbnormalEvaluation : judge() 产生
+HealthRecord ..> IndicatorType
+HealthThreshold ..> IndicatorType
+HealthThreshold ..> Component
+HealthAlert ..> AlertStatus
+HealthDevice ..> DeviceStatus
 
-note bottom of AbnormalEvaluation
-  components 按固定顺序保存：SYSTOLIC、DIASTOLIC 或 SINGLE；
-  directions 仅取 HIGH / LOW；等于上下限时该分量正常。
+note right of HealthThreshold
+  团队基线：health_threshold 不设 is_default 列；
+  elderly_id = 0 为系统默认阈值行（6 条种子），
+  elderly_id > 0 为个性化行，均按
+  (elderly_id, indicator_type, component) 唯一；
+  contains 为闭区间（等于边界正常）。
+  effective(Long, IndicatorType) 按分量合并：
+  个性化优先，缺失分量回退默认。
 end note
 
 note bottom of HealthRecord
-  原始健康记录不提供修改/删除；
-  核实只更新 verified / verifiedBy / verifiedAt 元数据。
+  团队基线字段：value_num DECIMAL(6,1)、systolic/diastolic SMALLINT、
+  abnormal_components VARCHAR(32)；is_abnormal/verified 为 TINYINT(0/1)。
+  异常仅固化 abnormal_components，不设方向字段；
+  “偏高/偏低”文字由界面结合当前阈值作展示解释（待组内确认）；
+  判定由无状态 AbnormalJudge.judge(type, measure, rules) 完成。
 end note
 
-note bottom of HealthAlert
-  状态只能 PENDING → VIEWED → HANDLED / IGNORED；
-  终态不可回退，处理/忽略意见必填，不改原始记录。
+note left of HealthAlert
+  团队基线：health_alert 冗余 elderly_id / indicator_type /
+  abnormal_components，并含 viewed_at；无 updated_at。
+  一条记录至多一条预警；终态 HANDLED/IGNORED 不可回退；
+  handle/ignore 仅更新预警，不修改原始健康记录。
+end note
+
+note bottom of HealthProfile
+  elderly_id = A 模块 user_account.id（逻辑引用）；
+  gender 可空且为 MALE/FEMALE；紧急联系人拆分为
+  emergency_contact_name / emergency_contact_phone；
+  version 用作并发保存乐观锁，冲突返回 409。
+end note
+
+note bottom of HealthDevice
+  团队基线：主键 id 自增，device_id 唯一；
+  token_hash 仅存 SHA-256 哈希；status 默认 ENABLED；
+  本期演示用预置虚构设备，无维护界面。
+end note
+
+note bottom of HealthIndicator
+  团队 6 表基线新增 health_indicator（预置 5 行指标字典），
+  对应原 Indicator 枚举元数据落表；
+  血压指标整体 valid_min/valid_max 为 30~260，
+  分量级合理范围由服务层细化校验（演示口径，待组内确认）。
 end note
 @enduml

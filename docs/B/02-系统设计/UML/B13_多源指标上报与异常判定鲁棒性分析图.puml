@@ -10,43 +10,47 @@ skinparam entityBorderColor #35564f
 title B13 多源指标上报与异常判定鲁棒性分析图（B-UC02 人工录入路径）
 
 actor "老人 / 家属 / 家庭医生" as User
-boundary "录入表单\nP-B02 / P-B03 / P-B06" as UI
+boundary "录入表单\nP-B02 / P-B03 / P-B04 / P-B06" as UI
 control "HealthRecordController" as Ctrl
+control "RecordIngestService" as Ingest
 control "AccessService\n(A 模块 MI-01)" as Access
-control "HealthRecordService" as RecSvc
-control "HealthThresholdService" as ThrSvc
-control "HealthAlertService" as AlertSvc
-entity "Indicator\n(指标枚举口径)" as Ind
+control "ThresholdService" as Thr
+control "AbnormalJudge" as Judge
+control "AlertService" as AlertSvc
+entity "HealthIndicator\n(health_indicator 字典)" as Ind
+entity "HealthThreshold\n(health_threshold)" as ThrE
 entity "HealthRecord\n(health_record)" as Rec
-entity "HealthThreshold\n(health_threshold)" as Thr
-entity "HealthAlert\n(health_alert)" as Alert
+entity "HealthAlert\n(health_alert)" as AlertE
 
 User --> UI : 1: 填写指标类型、数值、测量时间并保存
-UI --> Ctrl : 2: 提交 POST /api/health/elders/{elderlyId}/records
-Ctrl --> Access : 2.1: check(currentUser, elderlyId,\nRECORD_WRITE)
-Ctrl --> RecSvc : 2.2: createManualRecord(currentUser,\nelderlyId, request)
-RecSvc --> Ind : 2.2.1: validate(类型、结构、精度、范围)
-RecSvc --> ThrSvc : 2.2.2: loadEffectiveMap(elderlyId,\nindicatorType)
-ThrSvc --> Thr : 2.2.2.1: 查询个性化阈值，\n缺失分量回退默认
-RecSvc --> Rec : 2.2.3: judge(thresholds)\n保存 isAbnormal / abnormalComponents / directions
-RecSvc --> AlertSvc : 2.2.4: [isAbnormal=true]\ncreateForRecord(recordId, now)
-AlertSvc --> Alert : 2.2.4.1: INSERT status=PENDING
+UI --> Ctrl : 2: POST /api/health/elders/{elderlyId}/records
+Ctrl --> Ingest : 2.1: submit(CurrentUser, RecordSubmitRequest)\n（CurrentUser 来自 CurrentUserContext.get()）
+Ingest --> Access : 2.2: assertAccess(user, elderlyId, REPORT)
+Ingest --> Ind : 2.3: validate(Measure)\n类型、结构、精度、合理范围
+Ingest --> Thr : 2.4: effective(elderlyId, indicatorType)
+Thr --> ThrE : 2.4.1: 读个性化行(elderly_id) 与默认行(elderly_id=0)\n按分量个性化优先、默认兜底
+Ingest --> Judge : 2.5: judge(type, measure, rules)\n按分量判定，等于边界正常
+Ingest --> Rec : 2.6: 事务 INSERT\n固化 is_abnormal / abnormal_components
+Ingest --> AlertSvc : 2.7: [isAbnormal=true] createFor(record)
+AlertSvc --> AlertE : 2.7.1: INSERT status=PENDING\n冗余 elderly_id/indicator_type/abnormal_components
 
 note right of Access
-  A 模块 MI-01 同进程接口；
-  每次访问调用，不缓存。
+  团队冻结 MI-01：每次访问调用，不缓存；
+  放行或抛 ForbiddenException(403)；
+  管理员访问老人数据一律拒绝；查询异常 fail-closed。
 end note
 note bottom of UI
-  参与者只与边界对象交互，边界不直接访问实体；
-  403/400 与 RecordView 经 Controller 返回表单（见 B08）。
+  参与者只与边界交互，边界不直接访问实体；
+  403/400 与 RecordResultVO 经 Controller 返回表单（见 B08）。
 end note
 note bottom of Ind
-  Indicator 为代码枚举元数据，
-  不单独建表（见 B07）。
+  HealthIndicator 对应团队 6 表中的 health_indicator 字典表，
+  预置 5 行指标元数据（单位/精度/合理范围/分量数），
+  对齐团队 6 表字典表设计（待组内评审）。
 end note
-note bottom of RecSvc
-  读取阈值、判定、health_record 写入与异常时
-  health_alert(PENDING) 写入在同一事务完成；
-  阈值修改不重算历史（见 B08、B11）。
+note bottom of Ingest
+  阈值读取、判定、health_record 写入与异常时 health_alert(PENDING)
+  写入在同一事务完成；阈值修改不重算历史（见 B08、B11）。
+  AbnormalJudge 为无状态控制类，返回 JudgeResult{isAbnormal, components}。
 end note
 @enduml

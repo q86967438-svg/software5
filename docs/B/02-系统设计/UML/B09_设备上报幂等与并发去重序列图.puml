@@ -1,7 +1,7 @@
 @startuml
 skinparam shadowing false
 skinparam defaultFontName "Microsoft YaHei"
-skinparam defaultFontSize 12
+skinparam defaultFontSize 11
 skinparam sequenceLifeLineBorderColor #557a72
 skinparam sequenceParticipantBackgroundColor #f7faf9
 skinparam sequenceParticipantBorderColor #35564f
@@ -11,91 +11,135 @@ title B09 设备上报幂等与并发去重序列图（E02 模拟设备）
 
 actor "模拟设备 / 设备模拟页\nP-B09 / P-B10" as Device
 participant "DeviceReportController\n/api/health/device/reports" as Ctrl
+participant "RecordIngestService" as Ingest
 participant "DeviceAuthService" as Auth
-database "health_device / health_threshold /\nhealth_record / health_alert" as DB
-participant "HealthRecordService" as RecSvc
-participant "HealthThresholdService" as ThrSvc
-participant "HealthAlertService" as AlertSvc
+participant "HealthIndicator\n(health_indicator 字典)" as Ind
+database "health_device / health_profile" as DBDev
+participant "ThresholdService" as Thr
+database "health_threshold / health_indicator" as DBThr
+participant "AbnormalJudge" as Judge
+database "health_record / health_alert" as DB
+participant "AlertService" as Alert
 
-Device -> Ctrl : POST /api/health/device/reports\n{deviceId, deviceToken, elderlyId,\nindicatorType, 数值, measuredAt}
+Device -> Ctrl : POST /api/health/device/reports\nHeader: X-Device-Id\nBody: deviceToken, elderlyId,\nindicatorType, 数值, measuredAt\n（不使用用户 Bearer）
 activate Ctrl
-Ctrl -> Ctrl : 必填与基本格式校验（400）
-Ctrl -> Auth : authenticate(deviceId, rawToken)
+Ctrl -> Ctrl : 读取 X-Device-Id 填入\nDeviceReportRequest.deviceId\n必填与基本格式校验（400）
+Ctrl -> Ingest : ingestDevice(DeviceReportRequest)
+activate Ingest
+Ingest -> Auth : verify(deviceId, deviceToken)
 activate Auth
-Auth -> DB : 读取 health_device（按 device_id）
-activate DB
+Auth -> DBDev : 按 device_id 读取 health_device
+activate DBDev
 alt 设备不存在、已禁用或令牌哈希不匹配
-  DB --> Auth : 无匹配
-  deactivate DB
-  Auth --> Ctrl : 401 设备凭证无效
+  DBDev --> Auth : 无有效匹配
+  deactivate DBDev
+  Auth --> Ingest : 401 设备凭证无效
   deactivate Auth
-  Ctrl --> Device : HTTP 401（不写库、不记录/回显 token）
+  Ingest --> Ctrl : 401
+  Ctrl --> Device : HTTP 401（不写库、不回显/记录 token）
   deactivate Ctrl
 else 凭证有效
-  DB --> Auth : HealthDevice(boundElderlyId, ENABLED)
-  deactivate DB
-  Auth --> Ctrl : HealthDevice
+  DBDev --> Auth : HealthDevice{elderlyId, status=ENABLED}
+  deactivate DBDev
+  Auth --> Ingest : HealthDevice
   deactivate Auth
-  Ctrl -> Ctrl : Indicator.validate 与 measuredAt 非空校验
+  Ingest -> Ind : validate(Measure)
+  activate Ind
   alt 指标/数值/时间非法
+    Ind --> Ingest : 校验失败
+    deactivate Ind
+    Ingest --> Ctrl : 400
     Ctrl --> Device : HTTP 400
     deactivate Ctrl
-  else 数值合法
-    Ctrl -> Ctrl : 检查健康档案存在（404）\ncheckBinding(boundElderlyId == elderlyId)（403）
-    alt 档案不存在或设备未绑定该老人
-      Ctrl --> Device : 404 / 403（不写库）
+  else 指标与数值合法
+    Ind --> Ingest : 通过
+    deactivate Ind
+    Ingest -> DBDev : 检查 health_profile(elderlyId) 存在
+    activate DBDev
+    alt 档案不存在
+      DBDev --> Ingest : 无记录
+      deactivate DBDev
+      Ingest --> Ctrl : 404
+      Ctrl --> Device : HTTP 404
       deactivate Ctrl
-    else 绑定校验通过
-      Ctrl -> RecSvc : reportFromDevice(request)
-      activate RecSvc
-      RecSvc -> ThrSvc : loadEffectiveMap(elderlyId, indicatorType)
-      activate ThrSvc
-      ThrSvc -> DB : 查询生效阈值（个性化优先、默认兜底）
-      activate DB
-      DB --> ThrSvc : 各分量阈值
-      deactivate DB
-      ThrSvc --> RecSvc : 阈值 Map
-      deactivate ThrSvc
-      RecSvc -> RecSvc : judge；source=DEVICE\nrecorderId=null，deviceId=请求 deviceId
-      RecSvc -> DB : 开启事务：INSERT health_record\n唯一键 uk_health_record_device(device_id, indicator_type, measured_at)
-      activate DB
-      alt 首次写入成功
-        alt isAbnormal = true
-          RecSvc -> AlertSvc : createForRecord(recordId, now)
-          activate AlertSvc
-          AlertSvc -> DB : INSERT health_alert(status=PENDING)
-          activate DB
-          DB --> AlertSvc : 已写入 PENDING 预警
-          deactivate DB
-          AlertSvc --> RecSvc : 预警已创建
-          deactivate AlertSvc
-        end
-        RecSvc -> DB : 提交事务（记录与预警同成同败）
-        DB --> RecSvc : 提交成功
-        deactivate DB
-        RecSvc --> Ctrl : DeviceReportResponse\n{recordId, duplicate=false, isAbnormal, abnormalComponents}
-        deactivate RecSvc
-        Ctrl --> Device : HTTP 200 ApiResponse.ok(data)
+    else 档案存在且绑定一致
+      DBDev --> Ingest : 存在
+      deactivate DBDev
+      Ingest -> Ingest : 绑定校验\ndevice.elderlyId == request.elderlyId\n不符则 403
+      alt 绑定不符
+        Ingest --> Ctrl : 403
+        Ctrl --> Device : HTTP 403
         deactivate Ctrl
-      else 唯一键冲突（重复上报或并发重复）
-        DB --> RecSvc : DuplicateKeyException（事务回滚）
-        deactivate DB
-        RecSvc -> DB : 按 (deviceId, indicatorType, measuredAt)\n查询已提交的原记录
+      else 绑定通过
+        Ingest -> DB : 按去重键查原记录\n(deviceId, indicatorType, measuredAt)
         activate DB
-        DB --> RecSvc : 原 HealthRecord
-        deactivate DB
-        RecSvc --> Ctrl : DeviceReportResponse\n{recordId=原ID, duplicate=true,\nisAbnormal=原标识, abnormalComponents=原分量}
-        deactivate RecSvc
-        Ctrl --> Device : HTTP 200 ApiResponse.ok(data)\n不新增记录，不重复生成预警
-        deactivate Ctrl
+        alt 原记录已存在
+          DB --> Ingest : 原 HealthRecord
+          deactivate DB
+          Ingest --> Ctrl : DeviceResultVO\n{recordId=原ID, duplicate=true,\nisAbnormal=原值, abnormalComponents=原值}
+          deactivate Ingest
+          Ctrl --> Device : HTTP 200 ApiResponse.ok(data)\n不新增记录、不重复生成预警
+          deactivate Ctrl
+        else 首次上报
+          DB --> Ingest : 无记录
+          deactivate DB
+          Ingest -> Thr : effective(elderlyId, indicatorType)
+          activate Thr
+          Thr -> DBThr : 查询个性化优先、默认兜底
+          activate DBThr
+          DBThr --> Thr : 阈值行
+          deactivate DBThr
+          Thr --> Ingest : List<ThresholdRule>
+          deactivate Thr
+          Ingest -> Judge : judge(indicatorType, measure, rules)
+          activate Judge
+          Judge --> Ingest : JudgeResult
+          deactivate Judge
+          Ingest -> DB : 开启事务：INSERT health_record\n（source=DEVICE、recorderId=null、deviceId=请求 deviceId）\n唯一键 uk_health_record_device
+          activate DB
+          alt 首次写入成功
+            alt isAbnormal = true
+              Ingest -> Alert : createFor(healthRecord)
+              activate Alert
+              Alert -> DB : INSERT health_alert(status=PENDING)
+              activate DB
+              DB --> Alert : 已写入 PENDING 预警
+              deactivate DB
+              Alert --> Ingest : HealthAlert
+              deactivate Alert
+            end
+            Ingest -> DB : 提交事务（记录与预警同成同败）
+            DB --> Ingest : 提交成功
+            deactivate DB
+            Ingest --> Ctrl : DeviceResultVO\n{recordId, duplicate=false, isAbnormal,\nabnormalComponents}
+            deactivate Ingest
+            Ctrl --> Device : HTTP 200 ApiResponse.ok(data)
+            deactivate Ctrl
+          else 并发唯一键冲突
+            DB --> Ingest : DuplicateKeyException（事务回滚）
+            deactivate DB
+            Ingest -> DB : 事务外按 (deviceId, indicatorType,\nmeasuredAt) 查询已提交原记录
+            activate DB
+            DB --> Ingest : 原 HealthRecord
+            deactivate DB
+            Ingest --> Ctrl : DeviceResultVO\n{recordId=原ID, duplicate=true,\nisAbnormal=原值, abnormalComponents=原值}
+            deactivate Ingest
+            Ctrl --> Device : HTTP 200 ApiResponse.ok(data)\n不新增记录、不重复生成预警
+            deactivate Ctrl
+          end
+        end
       end
     end
   end
 end
 
+note over Ctrl, DB
+  设备标识由请求头 X-Device-Id 传递，Controller 写入请求 DTO 的 deviceId；
+  去重键 (device_id, indicator_type, measured_at) 在并发下保证至多 1 个首次事务成功，
+  其余事务回滚后重查原记录返回 duplicate=true，不新增记录或预警。
+end note
 note over DB
-  50～200 并发重复上报时，唯一约束保证至多 1 个首次事务成功；
-  其余请求事务回滚后读取原记录并返回 duplicate=true。
-  设备重绑前须评估唯一键的跨老人语义（见设计文档待确认项）。
+  health_record.device_id 仅逻辑引用 health_device.device_id（不建物理 FK）；
+  异常仅固化 abnormal_components，不设方向列；重复上报返回原记录结果。
 end note
 @enduml

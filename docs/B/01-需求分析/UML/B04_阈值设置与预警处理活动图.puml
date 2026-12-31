@@ -1,44 +1,80 @@
 @startuml
+' B04 阈值设置与预警处理活动图（对齐团队设计规格）
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
-title B04 阈值设置与预警处理活动图（B-UC06 / B-UC07，第三讲需求工程格式）
+skinparam activity {
+  BackgroundColor #F5F8F6
+  BorderColor #11665B
+  FontColor #193831
+  DiamondBackgroundColor #E8F3F0
+  DiamondBorderColor #11665B
+  ArrowColor #52726B
+}
 
-start
-:1 医生选择负责老人与指标，或选择待处理预警;
-
-:2 调用 A 模块校验医生访问权限;
-
-if (2.1 有权限？) then ([否])
-  :2.2 返回 403 并提示无权操作;
-  stop
-else ([是])
-endif
-
-if (3.1 操作类型？) then ([设置 / 恢复阈值])
-  :3.2 展示当前阈值并输入下限、上限或恢复默认;
-  if (3.3 阈值合法（下限 < 上限且在合理范围）？) then ([否])
-    :3.4 提示阈值错误并阻止保存;
+partition "阈值设置与恢复默认" {
+  start
+  :家庭医生进入阈值设置;
+  :AccessService 校验当前医生负责该老人;
+  if (负责关系有效？) then (否)
+    :返回 403;
     stop
-  else ([是])
   endif
-  :3.5 保存阈值配置（历史记录不变）;
-  :3.6 返回生效结果，提示仅对后续新记录生效;
-else ([处理预警])
-  :4.1 按时间/状态筛选并打开预警详情;
-  if (4.2 预警存在？) then ([否])
-    :4.3 返回 404;
+  :查询该老人该指标生效阈值
+  （个性化分量优先、默认兜底）;
+  if (操作类型？) then (保存个性化阈值)
+    :校验分量集合完整且匹配指标：
+    血压需 SYSTOLIC+DIASTOLIC，
+    其他仅 SINGLE;
+    :校验下限<上限、精度与合理范围;
+    if (校验通过？) then (否)
+      :返回 400;
+      stop
+    endif
+    :按 (elderlyId, indicatorType, component)
+    新增或更新个性化阈值行;
+    :返回最新生效阈值;
     stop
-  else ([是])
-  endif
-  :4.4 标记为“已查看”;
-  :4.5 填写处理意见并选择“已处理”或“已忽略”;
-  if (4.6 处理意见非空且状态可流转？) then ([否])
-    :4.7 提示处理意见必填或状态非法;
+  else (恢复默认)
+    :二次确认后删除该老人该指标个性化行;
+    :回退返回系统默认阈值（elderlyId=0）;
+    :提示仅新记录生效，历史判定不重算;
     stop
-  else ([是])
   endif
-  :4.8 保存状态、处理意见、处理人、处理时间;
-  :4.9 返回处理结果（原始健康记录不变）;
-endif
+}
 
-stop
+partition "异常预警查看与处理" {
+  start
+  :家庭医生进入预警列表/详情;
+  :AccessService 校验预警所属老人由当前医生负责;
+  if (负责关系有效？) then (否)
+    :返回 403;
+    stop
+  endif
+  if (预警存在？) then (否)
+    :返回 404;
+    stop
+  endif
+  :打开详情时执行 PENDING→VIEWED
+  条件更新并写 viewed_at;
+  if (执行操作？) then (标记已查看 / 返回)
+    :返回预警详情（含原始记录与异常分量）;
+    stop
+  else (已处理 / 忽略)
+    :校验处理意见：去空白后 1～500 字;
+    if (意见合法？) then (否)
+      :返回 400;
+      stop
+    endif
+    :要求当前状态为 VIEWED，
+    条件更新为 HANDLED 或 IGNORED，
+    写 handle_note、handled_by、handled_at;
+    if (更新行数=1？) then (否：PENDING/终态/并发)
+      :返回 409，提示刷新后重试;
+      stop
+    endif
+    :不修改原始健康记录与异常标识;
+    :返回预警终态与处理留痕;
+    stop
+  endif
+}
 @enduml

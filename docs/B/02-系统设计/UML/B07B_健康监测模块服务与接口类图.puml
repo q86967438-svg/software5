@@ -1,100 +1,165 @@
 @startuml
 skinparam shadowing false
-skinparam classAttributeIconSize 0
 skinparam defaultFontName "Microsoft YaHei"
-skinparam defaultFontSize 12
+skinparam defaultFontSize 11
 skinparam classBorderColor #35564f
 skinparam classBackgroundColor #ffffff
 skinparam arrowColor #35564f
-hide circle
-title B07B 健康监测模块服务与跨模块接口类图
+skinparam nodesep 20
+skinparam ranksep 32
+hide empty members
+title B07B 健康监测模块服务与跨模块接口类图（团队基线 + B 核验补充）
 
-package "跨模块契约（同进程调用，具体名称待 A/D 确认）" {
-  class CurrentUser <<A 当前用户上下文 MI-07>> {
-    + userId : Long
-    + role : Role
-    + mustChangePassword : boolean
+package "controller（REST 边界）" {
+  class HealthRecordController <<boundary>> {
+    + submit(RecordSubmitRequest) : RecordResultVO
+    + verify(Long) : void
+    + page(RecordQuery) : PageResult<RecordVO>
+    + readAll(RecordFilter) : List<RecordDTO>
   }
-
-  interface AccessService <<A 模块 MI-01>> {
-    + check(user : CurrentUser, elderlyId : Long, operation : HealthOperation) : void
-    + requireDoctor(user : CurrentUser) : void
+  class DeviceReportController <<boundary>> {
+    + report(DeviceReportRequest) : DeviceResultVO
   }
-
-  interface RelationQueryService <<A 模块 MI-02>> {
-    + listResponsibleElders(doctorId : Long) : List<ElderBrief>
-    + listBoundElders(familyId : Long) : List<ElderBrief>
+  class ThresholdAlertController <<boundary>> {
+    + saveThreshold(ThresholdRequest) : List<ThresholdVO>
+    + restoreDefault(Long, IndicatorType) : void
+    + handleAlert(Long, AlertActionRequest) : AlertVO
+    + listThresholds(Long) : List<ThresholdVO>
+    + listAlerts(AlertQuery) : PageResult<AlertVO>
+    + getAlert(Long) : AlertVO
+    + markViewed(Long) : AlertVO
   }
-
-  interface HealthRecordReadService <<api 供 D MI-03>> {
-    + readAllForStatistics(caller, elderlyId, types, startDate, endDate) : List<HealthRecordSnapshot>
-    + pageForStatistics(caller, elderlyId, types, startDate, endDate, page, size) : PageResult<HealthRecordSnapshot>
+  class HealthProfileController <<boundary>> {
+    + getProfile(Long) : ProfileVO
+    + updateProfile(Long, ProfileRequest) : ProfileVO
+    + listFamilyElders() : List<UserBrief>
   }
-
-  interface ThresholdReadService <<api 供 D MI-04>> {
-    + readEffectiveThresholds(caller, elderlyId, type) : List<EffectiveThreshold>
-  }
-}
-
-package "service（应用服务与事务编排）" {
-  class HealthProfileService {
-    + getProfile(user, elderlyId) : ProfileView
-    + updateProfile(user, elderlyId, req) : ProfileView
-    + ensureProfile(elderlyId) : void
-    + listBoundElders(user) : List<ElderBrief>
-  }
-
-  class HealthRecordService {
-    + createManualRecord(user, elderlyId, req) : RecordView
-    + reportFromDevice(req) : DeviceReportResponse
-    + verifyRecord(user, recordId) : RecordView
-    + pageRecords(user, elderlyId, query) : PageResult<RecordView>
-    + readAllForStatistics(caller, elderlyId, types, startDate, endDate) : List<HealthRecordSnapshot>
-    + pageForStatistics(caller, elderlyId, types, startDate, endDate, page, size) : PageResult<HealthRecordSnapshot>
-  }
-
-  class HealthThresholdService {
-    + getThresholds(user, elderlyId) : ThresholdListResponse
-    + saveThresholds(user, elderlyId, type, req) : ThresholdListResponse
-    + restoreDefaults(user, elderlyId, type) : ThresholdListResponse
-    + loadEffectiveMap(elderlyId, type) : Map<ThresholdComponent, HealthThreshold>
-    + readEffectiveThresholds(caller, elderlyId, type) : List<EffectiveThreshold>
-  }
-
-  class HealthAlertService {
-    + pageAlerts(user, query) : PageResult<AlertSummaryView>
-    + getAlert(user, alertId) : AlertDetailView
-    + markViewed(user, alertId) : AlertDetailView
-    + handle(user, alertId, req) : AlertDetailView
-    + ignore(user, alertId, req) : AlertDetailView
-    + createForRecord(recordId, now) : HealthAlert
-  }
-
-  class DoctorWorkbenchService {
-    + getWorkbench(user) : WorkbenchView
-  }
-
-  class DeviceAuthService {
-    + authenticate(deviceId, rawToken) : HealthDevice
-    + checkBinding(device, elderlyId) : void
+  class DoctorWorkbenchController <<boundary>> {
+    + workbench() : WorkbenchVO
   }
 }
 
-' ---- 跨模块契约实现与依赖 ----
-HealthRecordService ..|> HealthRecordReadService
-HealthThresholdService ..|> ThresholdReadService
+package "service（应用服务）" {
+  class RecordIngestService <<control>> {
+    + submit(CurrentUser, RecordSubmitRequest) : RecordResultVO
+    + ingestDevice(DeviceReportRequest) : DeviceResultVO
+    + verify(CurrentUser, Long) : void
+  }
+  class AbnormalJudge <<control>> {
+    + judge(IndicatorType, Measure, List<ThresholdRule>) : JudgeResult
+  }
+  class ThresholdService <<control>> {
+    + effective(Long, IndicatorType) : List<ThresholdRule>
+    + save(CurrentUser, ThresholdRequest) : List<ThresholdRule>
+    + restoreDefault(CurrentUser, Long, IndicatorType) : void
+  }
+  class AlertService <<control>> {
+    + createFor(HealthRecord) : HealthAlert
+    + markViewed(CurrentUser, Long) : void
+    + handle(CurrentUser, Long, AlertAction, String) : HealthAlert
+    + listAlerts(CurrentUser, AlertQuery) : PageResult<AlertVO>
+    + getAlert(CurrentUser, Long) : AlertVO
+  }
+  class DeviceAuthService <<control>> {
+    + verify(String, String) : HealthDevice
+  }
+  class HealthProfileService <<control>> {
+    + view(CurrentUser, Long) : ProfileVO
+    + update(CurrentUser, Long, ProfileRequest) : ProfileVO
+    + ensureProfile(Long) : void
+    + listBoundElders(CurrentUser) : List<UserBrief>
+  }
+  class DoctorWorkbenchService <<control>> {
+    + workbench(CurrentUser) : WorkbenchVO
+  }
+  class HealthQueryServiceImpl <<control>> {
+    + readAll(RecordFilter) : List<RecordDTO>
+    + aggregate(RecordFilter, Granularity) : List<AggDTO>
+    + page(RecordQuery) : PageResult<RecordDTO>
+    + currentThresholds(Long, IndicatorType) : List<ThresholdRule>
+  }
+}
 
-HealthProfileService ..> AccessService : MI-01
-HealthProfileService ..> RelationQueryService : MI-02
-HealthRecordService ..> AccessService : MI-01
-HealthThresholdService ..> AccessService : MI-01
-HealthAlertService ..> AccessService : MI-01
-HealthRecordService ..> CurrentUser : 当前用户
-HealthThresholdService ..> CurrentUser : 当前用户
-HealthAlertService ..> CurrentUser : 当前用户
-DoctorWorkbenchService ..> AccessService : requireDoctor
-DoctorWorkbenchService ..> RelationQueryService : MI-02
-HealthRecordService --> HealthThresholdService : 读取生效阈值
-HealthRecordService --> HealthAlertService : 异常生成预警
+package "api（MI-03/04，供 D 只读）" {
+  interface HealthQueryService <<interface>> {
+    + readAll(RecordFilter) : List<RecordDTO>
+    + aggregate(RecordFilter, Granularity) : List<AggDTO>
+    + page(RecordQuery) : PageResult<RecordDTO>
+    + currentThresholds(Long, IndicatorType) : List<ThresholdRule>
+  }
+}
 
+package "com.eldercare.user（A 模块，同进程）" {
+  interface AccessService <<interface>> {
+    + assertAccess(CurrentUser, Long, AccessOp) : void
+    + listElderlyIdsOfDoctor(Long) : List<Long>
+    + isDoctorOf(Long, Long) : boolean
+    + isFamilyOf(Long, Long) : boolean
+    + listReportCandidates(Long) : List<UserBrief>
+    + findUserBriefs(Collection<Long>) : Map<Long, UserBrief>
+  }
+  class CurrentUserContext <<utility>> {
+    + get() : CurrentUser
+  }
+  class CurrentUser {
+    - userId : Long
+    - role : String
+    - mustChangePassword : boolean
+  }
+  class UserBrief {
+    - id : Long
+    - realName : String
+    - role : String
+  }
+  enum AccessOp {
+    READ
+    REPORT
+    MANAGE
+  }
+}
+
+HealthRecordController --> RecordIngestService
+HealthRecordController --> HealthQueryService : page / readAll
+DeviceReportController --> RecordIngestService
+ThresholdAlertController --> ThresholdService
+ThresholdAlertController --> AlertService
+HealthProfileController --> HealthProfileService
+DoctorWorkbenchController --> DoctorWorkbenchService
+
+RecordIngestService ..> AccessService : assertAccess(REPORT)
+RecordIngestService ..> DeviceAuthService
+RecordIngestService ..> ThresholdService : effective
+RecordIngestService ..> AbnormalJudge : judge
+RecordIngestService ..> AlertService : createFor(异常时)
+ThresholdService ..> AccessService : assertAccess(MANAGE)
+AlertService ..> AccessService : assertAccess(MANAGE)
+HealthProfileService ..> AccessService
+DoctorWorkbenchService ..> AccessService : listElderlyIdsOfDoctor / findUserBriefs
+HealthQueryServiceImpl ..|> HealthQueryService
+HealthQueryServiceImpl ..> AccessService : assertAccess(READ)
+
+note right of AccessService
+  MI-01/02 团队冻结接口方法：
+  assertAccess 放行或抛 ForbiddenException(403)；
+  ADMIN 访问老人数据一律拒绝；查询异常 fail-closed。
+  MI-02 仅返回当前有效关系；UserBrief 仅含 id/realName/role。
+  缺口：团队 MI-02 未列家属绑定老人列表方法，B 建议 A 补充
+  listElderlyIdsOfFamily(Long): List<Long>（待 A 确认）。
+end note
+note bottom of HealthQueryServiceImpl
+  团队 MI-03/04 精确签名：
+  readAll(RecordFilter)、aggregate(RecordFilter, Granularity)、
+  page(RecordQuery)、currentThresholds(Long, IndicatorType)；
+  RecordFilter{elderlyId, indicatorTypes, startDate, endDate}；
+  ThresholdRule{component, lowerLimit, upperLimit}。
+  D 只读、不重判；B 内部用 CurrentUserContext.get()
+  再次调用 assertAccess 复核（待 D 确认）。
+end note
+note bottom of ThresholdAlertController
+  HealthProfileController / DoctorWorkbenchController 与
+  HealthProfileService / DoctorWorkbenchService 为 B 核验补充类，
+  用于覆盖审查版 B-F01/B-F03 的档案与工作台需求；
+  团队设计规格类表未列，待组内评审确认。
+  标“B 补充”的方法为 REST 查询/详情所需补全。
+end note
 @enduml
