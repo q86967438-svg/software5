@@ -1,95 +1,66 @@
 @startuml
 skinparam shadowing false
-skinparam componentStyle rectangle
 skinparam defaultFontName "Microsoft YaHei"
 skinparam defaultFontSize 12
+skinparam componentBorderColor #35564f
 skinparam componentBackgroundColor #f7faf9
-skinparam componentBorderColor #557a72
-skinparam nodeBorderColor #35564f
-skinparam nodeBackgroundColor #fbfcfc
-skinparam databaseBackgroundColor #eef5f3
 skinparam arrowColor #35564f
-title B06 健康监测模块构件图（进程内协作与外部边界）
+title B06 健康监测模块构件图（团队基线对齐稿）
 
-node "浏览器端（老人 / 家属 / 家庭医生）" as BROWSER {
-  [健康首页 / 录入 / 代报 / 记录查询] as UI_BASE
-  [医生工作台 / 档案 / 阈值 / 预警] as UI_DOC
+node "用户桌面浏览器" as Browser {
+  component "views/health + api/health.js\nP-B01～P-B08，隐藏 P-B09/P-B10" as FE
 }
 
-node "测试 / 模拟设备端" as TESTER {
-  [设备模拟页\nP-B09 / P-B10\n仅开发联调] as UI_DEV
-  [模拟可穿戴设备\nHTTP + JSON] as DEVICE
+node "模拟设备 / HTTP 测试端" as Device {
+  component "设备上报客户端\nX-Device-Id + deviceToken" as DevClient
 }
 
-node "前端工程（Vue 3 + Element Plus + ECharts）" as FRONTEND {
-  [frontend/src/api/health.js] as API_JS
-  [views/health 页面与组件] as VIEWS
+node "Spring Boot 3 单体（与 A/C/D 同进程）" as App {
+  component "Controller 构件\nHealthRecordController\nThresholdAlertController\nDeviceReportController\nHealthProfileController / DoctorWorkbenchController" as Ctrl
+  component "记录与判定构件\nRecordIngestService\n AbnormalJudge" as Ingest
+  component "阈值与预警构件\nThresholdService / AlertService" as ThrAlert
+  component "档案与工作台构件\nHealthProfileService\nDoctorWorkbenchService" as Profile
+  component "设备凭证构件\nDeviceAuthService" as DevAuth
+  component "只读接口构件\nHealthQueryService（MI-03/04）" as Query
 }
 
-node "后端单体进程（Spring Boot 3，com.eldercare.health）" as BACKEND {
-  [REST Controllers\n/api/health] as CTRL
-  [ProfileService] as PS
-  [RecordService] as RS
-  [ThresholdService] as TS
-  [AlertService] as AS
-  [WorkbenchService] as WS
-  [DeviceAuthService] as DAS
-  [HealthRecordReadService\nThresholdReadService\n（api 包）] as BAPI
+node "A 用户与权限（同进程）" as A {
+  component "AccessService（MI-01/02）\nCurrentUserContext（MI-07）" as AApi
 }
 
-node "A 用户与权限模块" as A {
-  [AccessService\nMI-01] as A1
-  [RelationQueryService\nMI-02] as A2
+node "D 趋势分析与报告（同进程）" as D {
+  component "报告/趋势调用方" as DCaller
 }
 
-node "D 趋势分析与报告模块" as D {
-  [D 分析 / 报告服务] as DSVC
-}
+database "数据库\nMySQL 8 / H2（MODE=MySQL）\n6 张 health_* 表" as DB
 
-database "MySQL 8 / H2\nhealth_profile / health_record\nhealth_threshold / health_alert / health_device" as DB
+FE --> Ctrl : HTTP/JSON\n/api/health\nBearer 令牌
+DevClient --> Ctrl : HTTP/JSON\nPOST /api/health/device/reports\n设备凭证
+Ctrl --> Ingest
+Ctrl --> ThrAlert
+Ctrl --> Profile
+Ctrl --> Query
+Ingest --> AApi : assertAccess（REPORT）
+ThrAlert --> AApi : assertAccess（MANAGE）
+Profile --> AApi
+DevAuth --> DB : 按 device_id 查凭证哈希
+Ingest --> DB : 读写 health_record / health_alert
+ThrAlert --> DB : health_threshold / health_alert
+Profile --> DB : health_profile / health_record
+Query --> DB : 只读 health_record / health_threshold
+DCaller ..> Query : 同进程只读调用
 
-UI_BASE --> VIEWS
-UI_DOC --> VIEWS
-VIEWS --> API_JS
-API_JS --> CTRL : Bearer 令牌\n/api/health
-UI_DEV --> DEVICE : 填写脱敏示例报文
-DEVICE --> CTRL : 设备端点\n/api/health/device/reports\n（设备凭证，无用户令牌）
-
-CTRL --> PS
-CTRL --> RS
-CTRL --> TS
-CTRL --> AS
-CTRL --> WS
-CTRL --> DAS
-
-PS --> A1
-RS --> A1
-RS --> TS
-RS --> AS : 异常时生成预警
-TS --> A1
-AS --> A1
-WS --> A1
-WS --> A2
-
-PS --> DB
-RS --> DB
-TS --> DB
-AS --> DB
-WS --> DB
-DAS --> DB
-
-D --> BAPI : MI-03 / MI-04\n同进程只读调用
-BAPI ..> RS : 实现
-BAPI ..> TS : 实现
-
-note right of CTRL
-  除设备上报外均需 Bearer 令牌；
-  设备上报走独立设备凭证校验。
+note right of AApi
+  A 还向 B 提供关系方法与用户简报：
+  listElderlyIdsOfDoctor / isDoctorOf /
+  isFamilyOf / listReportCandidates /
+  findUserBriefs；
+  家属绑定老人列表由 A 提供（MI-02 补充项，待组内确认）。
 end note
-
-note bottom of AS
-  保存异常记录时与记录同事务创建
-  PENDING 预警；处理/忽略条件更新，
-  不修改原始健康记录。
+note bottom of DB
+  字典 health_indicator 预置 5 行元数据；
+  health_threshold 存 elderly_id=0 默认行与个性化行；
+  health_record 统一四类来源并以设备唯一键去重；
+  health_alert 一条异常记录至多一条预警。
 end note
 @enduml

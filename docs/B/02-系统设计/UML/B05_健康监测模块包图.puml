@@ -1,64 +1,63 @@
 @startuml
 skinparam shadowing false
-skinparam packageStyle rectangle
 skinparam defaultFontName "Microsoft YaHei"
-skinparam defaultFontSize 13
-skinparam packageBorderColor #557a72
+skinparam defaultFontSize 12
+skinparam packageBorderColor #35564f
 skinparam packageBackgroundColor #f7faf9
 skinparam arrowColor #35564f
-title B05 健康监测模块包图（B 模块后端分层与依赖方向）
+title B05 健康监测模块包图（团队基线对齐稿）
 
-package "前端 frontend/src" as FE {
-  package "views/health\nB 页面与子组件" as FE_VIEW
-  package "api/health.js\nB 接口封装" as FE_API
+package "前端 frontend/src" {
+  package "views/health\nP-B01～P-B08 业务页\n及隐藏开发页 P-B09/P-B10" as Views
+  package "api/health.js\nREST 接口封装" as ApiJs
 }
 
-package "后端 com.eldercare.health" as BE {
-  package "controller\nREST 边界" as H_CTRL
-  package "dto\n请求/响应契约" as H_DTO
-  package "service\n应用服务与事务编排" as H_SVC
-  package "api\n跨模块同进程服务契约" as H_API
-  package "entity\n健康领域实体" as H_ENTITY
-  package "enums\n指标/来源/状态枚举" as H_ENUM
-  package "mapper\nMyBatis-Plus 数据访问" as H_MAPPER
-  package "support\n校验、转换、设备鉴权" as H_SUPPORT
+package "com.eldercare.health（B 模块）" {
+  package "controller\nHealthProfileController\nHealthRecordController\nThresholdAlertController\nDoctorWorkbenchController\nDeviceReportController" as Ctrl
+  package "service\nRecordIngestService / AbnormalJudge\nThresholdService / AlertService\nHealthProfileService / DoctorWorkbenchService\nDeviceAuthService / HealthQueryServiceImpl" as Svc
+  package "api\nHealthQueryService（MI-03/04）\nRecordFilter / RecordQuery / RecordDTO\nAggDTO / ThresholdRule / Granularity" as Api
+  package "dto\n请求 / 视图 / 分页 / 跨模块 DTO" as Dto
+  package "entity\nHealthProfile / HealthRecord / HealthThreshold\nHealthAlert / HealthDevice / HealthIndicator" as Entity
+  package "enums\nIndicatorType / Component / DataSource\nAlertStatus / DeviceStatus / AlertAction" as Enums
+  package "mapper\n6 个 MyBatis-Plus Mapper" as Mapper
+  package "support\nDeviceTokenHasher / 时间与精度辅助" as Support
 }
 
-package "A 用户与权限模块（同进程，不在 B 内实现）" as A_MOD {
-  package "AccessService\nMI-01 访问校验" as A_ACCESS
-  package "RelationQueryService\nMI-02 关系查询" as A_REL
-  package "CurrentUserContext\nMI-07 当前用户" as A_CTX
+package "com.eldercare.user（A 模块，同进程）" {
+  package "AccessService（MI-01/02）\nCurrentUserContext（MI-07）\nCurrentUser / AccessOp / UserBrief" as AApi
 }
 
-package "D 趋势分析与报告模块" as D_MOD {
-  package "D 分析/报告服务" as D_SVC
+package "com.eldercare.analysis（D 模块，同进程）" {
+  package "趋势分析与报告" as D
 }
 
-database "MySQL 8 / H2（MySQL 模式）\nhealth_* 表" as DB
+database "MySQL 8 / H2\nhealth_indicator / health_profile / health_device\nhealth_record / health_threshold / health_alert" as DB
 
-FE_VIEW ..> FE_API : 调用
-FE_API ..> H_CTRL : HTTP/JSON\n/api/health
-H_CTRL ..> H_DTO
-H_CTRL ..> H_SVC
-H_CTRL ..> A_CTX : 解析当前用户
-H_SVC ..> H_API
-H_SVC ..> H_ENTITY
-H_SVC ..> H_ENUM
-H_SVC ..> H_SUPPORT
-H_SVC ..> H_MAPPER
-H_SVC ..> A_ACCESS : MI-01 每次校验
-H_SVC ..> A_REL : MI-02 关系列表
-H_MAPPER ..> H_ENTITY : 映射
-H_MAPPER ..> DB : 参数化 SQL
-D_SVC ..> H_API : MI-03 / MI-04\n同进程只读调用
+Views --> ApiJs
+ApiJs ..> Ctrl : HTTP /api/health
+Ctrl --> Svc
+Ctrl --> Dto
+Svc --> Mapper
+Svc --> Entity
+Svc --> Enums
+Svc --> Support
+Svc --> Dto
+Svc ..> AApi : MI-01/02/07 同进程
+Svc ..|> Api : 实现只读契约
+Mapper --> DB : 参数化 SQL
+D ..> Api : MI-03/04 只读调用
+Api ..> Dto : 只读快照 DTO
+Api ..> Entity : 查询映射
 
-note bottom of H_API
-  只暴露只读接口与只读 DTO 给 D；
-  不暴露 Mapper、不提供写操作。
+note right of AApi
+  访问老人数据每次调用
+  assertAccess（不缓存，fail-closed）；
+  关系查询与候选人只返回当前有效关系。
 end note
-
-note bottom of A_ACCESS
-  B 不直接查询 A 的账号/关系表；
-  授权结果不缓存，关系解绑后下一次请求即拒绝。
+note bottom of DB
+  B 内部按团队设计规格建物理外键：
+  health_record / health_threshold.indicator_type
+  → health_indicator；health_alert.record_id → health_record；
+  其余 elderly_id / recorder_id 等仅逻辑引用 A 表。
 end note
 @enduml

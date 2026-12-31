@@ -10,91 +10,97 @@ autonumber
 title B08 多源指标上报与异常判定序列图（人工录入路径）
 
 actor "老人 / 家属 / 家庭医生" as User
-boundary "录入表单\nP-B02 / P-B03 / P-B06" as UI
+boundary "录入表单\nP-B02 / P-B03 / P-B04 / P-B06" as UI
 participant "HealthRecordController\n/api/health" as Ctrl
-participant "AccessService\n(A 模块)" as Access
-participant "HealthRecordService" as RecSvc
-participant "Indicator\n(指标校验)" as Ind
-participant "HealthThresholdService" as ThrSvc
-database "health_threshold /\nhealth_record / health_alert" as DB
-entity "HealthRecord\n(领域判定)" as Domain
-participant "HealthAlertService" as AlertSvc
+participant "CurrentUserContext\n(A 模块 MI-07)" as Ctx
+participant "RecordIngestService" as Ingest
+participant "AccessService\n(A 模块 MI-01)" as Access
+participant "HealthIndicator\n(health_indicator 字典校验)" as Ind
+participant "ThresholdService" as Thr
+database "health_threshold /\nhealth_indicator" as DBThr
+participant "AbnormalJudge" as Judge
+database "health_record /\nhealth_alert" as DB
+participant "AlertService" as Alert
 
 User -> UI : 填写指标类型、数值、测量时间并保存
 activate UI
 UI -> Ctrl : POST /api/health/elders/{elderlyId}/records\nAuthorization Bearer + JSON
 activate Ctrl
-Ctrl -> Access : check(currentUser, elderlyId, RECORD_WRITE)
+Ctrl -> Ctx : get() 取当前用户
+activate Ctx
+Ctx --> Ctrl : CurrentUser{userId, role, mustChangePassword}
+deactivate Ctx
+Ctrl -> Ingest : submit(CurrentUser, RecordSubmitRequest)
+activate Ingest
+Ingest -> Access : assertAccess(user, elderlyId, REPORT)
 activate Access
-alt 无权限、无关系或已解绑
-  Access --> Ctrl : 拒绝（403）
+alt 无权限、无当前关系或角色不符
+  Access --> Ingest : 抛 ForbiddenException(403)
   deactivate Access
+  Ingest --> Ctrl : 403
   Ctrl --> UI : HTTP 403 无权访问
   deactivate Ctrl
   deactivate UI
-else 校验通过
-  Access --> Ctrl : 放行
+else 放行
+  Access --> Ingest : void
   deactivate Access
-  Ctrl -> RecSvc : createManualRecord(currentUser, elderlyId, request)
-  activate RecSvc
-  RecSvc -> Ind : validate(类型、数值结构、精度、合理范围)
+  Ingest -> Ingest : 按角色推导 source\nELDER→SELF / FAMILY→FAMILY / DOCTOR→DOCTOR\nrecorderId = user.userId
+  Ingest -> Ind : validate(Measure)
   activate Ind
-  alt 参数或精度不合法
-    Ind --> RecSvc : 校验失败
+  alt 指标类型/结构/精度/合理范围/单位非法
+    Ind --> Ingest : 校验失败
     deactivate Ind
-    RecSvc --> Ctrl : 400 参数/业务校验失败
-    deactivate RecSvc
+    Ingest --> Ctrl : 400 参数/业务校验失败
     Ctrl --> UI : HTTP 400，定位字段并保留输入
     deactivate Ctrl
     deactivate UI
   else 校验通过
-    Ind --> RecSvc : 校验通过
+    Ind --> Ingest : 校验通过，unit 取自指标字典
     deactivate Ind
-    RecSvc -> RecSvc : source = SELF / FAMILY / DOCTOR\nrecorderId = currentUser.userId
-    RecSvc -> ThrSvc : loadEffectiveMap(elderlyId, indicatorType)
-    activate ThrSvc
-    ThrSvc -> DB : 查询个性化阈值；缺失分量回退默认阈值
-    activate DB
-    DB --> ThrSvc : 各分量 lowerLimit / upperLimit / isDefault
-    deactivate DB
-    ThrSvc --> RecSvc : Map<component, HealthThreshold>
-    deactivate ThrSvc
-    RecSvc -> Domain : judge(thresholds)
-    activate Domain
-    Domain --> RecSvc : AbnormalEvaluation\n(isAbnormal, components, directions)
-    deactivate Domain
-    RecSvc -> DB : 事务开始：INSERT health_record\n（isAbnormal、abnormalComponents、abnormalDirections）
+    Ingest -> Thr : effective(elderlyId, indicatorType)
+    activate Thr
+    Thr -> DBThr : 查个性化行(elderly_id) + 默认行(elderly_id=0)
+    activate DBThr
+    DBThr --> Thr : 阈值行
+    deactivate DBThr
+    Thr --> Ingest : List<ThresholdRule>\n{component, lowerLimit, upperLimit}
+    deactivate Thr
+    Ingest -> Judge : judge(indicatorType, measure, rules)
+    activate Judge
+    Judge --> Ingest : JudgeResult\n{isAbnormal, components}
+    deactivate Judge
+    Ingest -> DB : 开启事务：INSERT health_record\n（is_abnormal、abnormal_components 快照）
     activate DB
     alt isAbnormal = true
-      RecSvc -> AlertSvc : createForRecord(recordId, now)
-      activate AlertSvc
-      AlertSvc -> DB : INSERT health_alert(status=PENDING)
+      Ingest -> Alert : createFor(healthRecord)
+      activate Alert
+      Alert -> DB : INSERT health_alert\n(status=PENDING, 冗余 elderly_id/\nindicator_type/abnormal_components)
       activate DB
-      DB --> AlertSvc : 已写入 PENDING 预警
+      DB --> Alert : 已写入 PENDING 预警
       deactivate DB
-      AlertSvc --> RecSvc : 预警已创建
-      deactivate AlertSvc
+      Alert --> Ingest : HealthAlert
+      deactivate Alert
     end
-    RecSvc -> DB : 提交事务（记录与预警同成同败）
-    DB --> RecSvc : 提交成功
+    Ingest -> DB : 提交事务（记录与预警同成同败）
+    DB --> Ingest : 提交成功
     deactivate DB
-    RecSvc --> Ctrl : RecordView（含异常标识、异常分量、预警ID）
-    deactivate RecSvc
-    Ctrl --> UI : ApiResponse.ok(RecordView)
+    Ingest --> Ctrl : RecordResultVO（recordId、isAbnormal、\nabnormalComponents、alertId/alertStatus）
+    deactivate Ingest
+    Ctrl --> UI : ApiResponse.ok(RecordResultVO)
     deactivate Ctrl
-    UI --> User : “保存成功” + 正常/异常文字提示\n（如“收缩压偏高”）
+    UI --> User : 保存成功 + 正常/异常文字提示\n（如“收缩压偏高”）
     deactivate UI
   end
 end
 
-note over Domain
-  血压按 SYSTOLIC、DIASTOLIC 分别比较；
-  其余指标比较 SINGLE；
-  值等于上下限时该分量正常；任一分量越界即整条异常。
+note over Judge
+  无状态判定：血压按 SYSTOLIC、DIASTOLIC 分别比较；
+  其余指标比较 SINGLE；值等于上下限时该分量正常；
+  任一分量越界即整条异常。指标合理范围由 HealthIndicator.validate 校验。
 end note
-
-note over RecSvc, DB
+note over DB
   阈值读取、判定、记录写入与异常预警写入在服务事务中完成；
-  保存后不因后续阈值修改而重算本记录。
+  保存后不因后续阈值修改而重算本记录；
+  异常仅固化 is_abnormal 与 abnormal_components，不设方向列。
 end note
 @enduml

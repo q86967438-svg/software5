@@ -10,158 +10,155 @@ autonumber
 title B10 阈值设置与异常预警处理序列图
 
 actor "家庭医生" as Doc
-boundary "阈值/预警页面\nP-B07 / P-B08" as UI
-participant "HealthThresholdController" as TCtrl
-participant "HealthThresholdService" as ThrSvc
-participant "AccessService (A)" as Access
-participant "Indicator" as Ind
-database "health_threshold / health_alert /\nhealth_record" as DB
-participant "HealthAlertController" as ACtrl
-participant "HealthAlertService" as AlertSvc
+boundary "阈值设置页\nP-B07" as ThrUI
+participant "ThresholdAlertController\n/api/health" as Ctrl
+participant "ThresholdService" as ThrSvc
+participant "CurrentUserContext\n(A MI-07)" as Ctx
+participant "AccessService\n(A MI-01)" as Access
+participant "HealthIndicator\n(分量/范围校验)" as Ind
+database "health_profile / health_threshold /\nhealth_indicator" as DBT
+boundary "预警列表/详情页\nP-B08" as AlertUI
+participant "AlertService" as AlertSvc
+database "health_alert / health_record /\nhealth_profile" as DBA
 
 == 一、设置阈值 / 恢复默认（只影响后续新记录） ==
-Doc -> UI : 修改某指标分量上下限并保存
-activate UI
-UI -> TCtrl : PUT /api/health/elders/{elderlyId}/thresholds/{indicatorType}\ncomponents: [{component, lowerLimit, upperLimit}]
-activate TCtrl
-TCtrl -> ThrSvc : saveThresholds(user, elderlyId, indicatorType, request)
+Doc -> ThrUI : 修改某指标分量上下限并保存
+activate ThrUI
+ThrUI -> Ctrl : PUT /api/health/elders/{elderlyId}/thresholds/{indicatorType}\nThresholdRequest{elderlyId, indicatorType, components}
+activate Ctrl
+Ctrl -> Ctx : get()
+activate Ctx
+Ctx --> Ctrl : CurrentUser
+deactivate Ctx
+Ctrl -> ThrSvc : save(CurrentUser, ThresholdRequest)
 activate ThrSvc
-ThrSvc -> Access : check(user, elderlyId, THRESHOLD_WRITE)
+ThrSvc -> Access : assertAccess(user, elderlyId, MANAGE)
 activate Access
-alt 非负责医生 / 管理员 / 老人 / 家属
-  Access --> ThrSvc : 拒绝（403）
+alt 非负责医生 / 管理员 / 老人 / 家属等无维护权限
+  Access --> ThrSvc : 抛 ForbiddenException(403)
   deactivate Access
-  ThrSvc --> TCtrl : 403 无权访问
-  deactivate ThrSvc
-  TCtrl --> UI : HTTP 403
-  deactivate TCtrl
-  deactivate UI
-else 负责医生
-  Access --> ThrSvc : 放行
+  ThrSvc --> Ctrl : 403
+  Ctrl --> ThrUI : HTTP 403 无权访问
+  deactivate Ctrl
+  deactivate ThrUI
+else 负责医生放行
+  Access --> ThrSvc : void
   deactivate Access
-  ThrSvc -> Ind : 校验分量集合完整、精度、合理范围、lowerLimit < upperLimit
+  ThrSvc -> Ind : 校验分量集合完整、指标匹配、精度、合理范围、lower < upper
   activate Ind
   alt 校验失败
-    Ind --> ThrSvc : 失败（400）
+    Ind --> ThrSvc : 400
     deactivate Ind
-    ThrSvc --> TCtrl : 400 参数/业务校验失败
-    deactivate ThrSvc
-    TCtrl --> UI : HTTP 400，字段提示
-    deactivate TCtrl
-    deactivate UI
+    ThrSvc --> Ctrl : 400 参数/业务校验失败
+    Ctrl --> ThrUI : HTTP 400，字段提示
+    deactivate Ctrl
+    deactivate ThrUI
   else 校验通过
     Ind --> ThrSvc : 通过
     deactivate Ind
-    ThrSvc -> DB : 事务：删除该老人该指标个性化行；插入新个性化行(isDefault=false)
-    activate DB
-    DB --> ThrSvc : 提交成功
-    deactivate DB
-    ThrSvc -> DB : 读取合并后的生效阈值（个性化优先、默认兜底）
-    activate DB
-    DB --> ThrSvc : 生效阈值列表
-    deactivate DB
-    ThrSvc --> TCtrl : ThresholdListResponse
+    ThrSvc -> DBT : 事务：锁定 health_profile 行；\nDELETE 该老人该指标个性化行；\nINSERT 全部分量个性化行(elderly_id=elderlyId)
+    activate DBT
+    DBT --> ThrSvc : 提交成功
+    deactivate DBT
+    ThrSvc -> DBT : effective(elderlyId, indicatorType)\n个性化优先、默认行(elderly_id=0)兜底
+    activate DBT
+    DBT --> ThrSvc : List<ThresholdRule>
+    deactivate DBT
+    ThrSvc --> Ctrl : List<ThresholdRule> → ThresholdVO（isDefault 由 elderly_id==0 派生）
     deactivate ThrSvc
-    TCtrl --> UI : ThresholdListResponse；“仅对后续新记录生效”
-    deactivate TCtrl
-    UI --> Doc : 展示更新后的阈值与“仅对后续新记录生效”提示
-    deactivate UI
+    Ctrl --> ThrUI : List<ThresholdVO>（6 条分量）；“仅对后续新记录生效”
+    deactivate Ctrl
+    ThrUI --> Doc : 展示最新生效阈值与“默认/个性化”来源标签
+    deactivate ThrUI
   end
 end
 
-note over ThrSvc, DB
+note over ThrSvc, DBT
   DELETE /api/health/elders/{elderlyId}/thresholds/{indicatorType}
-  只删除该老人该指标的个性化行并回退默认阈值，同样只影响后续记录；
-  不修改任何历史 health_record 的 is_abnormal / abnormal_components。
+  → ThrSvc.restoreDefault(user, elderlyId, type)：只删除
+  elderly_id = elderlyId 的个性化行并回退默认 0 行；
+  不修改任何历史 health_record 的 is_abnormal /
+  abnormal_components，不重算历史。
 end note
 
 == 二、预警详情查看、处理 / 忽略（不改原始记录） ==
-Doc -> UI : 打开预警详情
-activate UI
-UI -> ACtrl : GET /api/health/alerts/{alertId}
-activate ACtrl
-ACtrl -> AlertSvc : getAlert(user, alertId)
+Doc -> AlertUI : 打开预警详情
+activate AlertUI
+AlertUI -> Ctrl : GET /api/health/alerts/{alertId}
+activate Ctrl
+Ctrl -> AlertSvc : getAlert(user, alertId)（B 补充查询方法）
 activate AlertSvc
-AlertSvc -> DB : 读取 health_alert 与关联 health_record，得到 elderlyId
-activate DB
-DB --> AlertSvc : 预警与记录
-deactivate DB
-AlertSvc -> Access : check(user, elderlyId, ALERT_READ)
+AlertSvc -> DBA : 读取 health_alert（含冗余 elderly_id）
+activate DBA
+DBA --> AlertSvc : HealthAlert
+deactivate DBA
+AlertSvc -> Access : assertAccess(user, alert.elderlyId, MANAGE)
 activate Access
-alt 非负责医生 / 管理员 / 老人 / 家属
-  Access --> AlertSvc : 拒绝（403）
+alt 非负责医生 / 管理员 / 他人
+  Access --> AlertSvc : 403
   deactivate Access
-  AlertSvc --> ACtrl : 403 无权访问
-  deactivate AlertSvc
-  ACtrl --> UI : HTTP 403
-  deactivate ACtrl
-  deactivate UI
-else 负责医生
-  Access --> AlertSvc : 放行
+  AlertSvc --> Ctrl : 403
+  Ctrl --> AlertUI : HTTP 403
+  deactivate Ctrl
+  deactivate AlertUI
+else 负责医生放行
+  Access --> AlertSvc : void
   deactivate Access
-  AlertSvc --> ACtrl : AlertDetailView（含原始记录）
+  AlertSvc --> Ctrl : AlertVO（含原始记录与异常分量）
   deactivate AlertSvc
-  ACtrl --> UI : AlertDetailView（含原始记录）
-  deactivate ACtrl
-  UI -> ACtrl : POST /api/health/alerts/{alertId}/view\n页面打开时自动调用，幂等
-  activate ACtrl
-  ACtrl -> AlertSvc : markViewed(user, alertId)
+  Ctrl --> AlertUI : AlertVO
+  deactivate Ctrl
+  AlertUI -> Ctrl : POST /api/health/alerts/{alertId}/view\n打开详情自动调用，幂等
+  activate Ctrl
+  Ctrl -> AlertSvc : markViewed(user, alertId)
   activate AlertSvc
-  AlertSvc -> Access : check(user, elderlyId, ALERT_HANDLE)
-  activate Access
-  Access --> AlertSvc : 放行
-  deactivate Access
-  AlertSvc -> DB : UPDATE health_alert SET status='VIEWED', updated_at=?\nWHERE id=? AND status='PENDING'
-  activate DB
-  DB --> AlertSvc : 影响行 0 或 1（终态不变）
-  deactivate DB
-  AlertSvc --> ACtrl : 更新后的 AlertDetailView
+  AlertSvc -> DBA : 读取 health_alert 并 assertAccess(MANAGE)
+  activate DBA
+  DBA --> AlertSvc : HealthAlert
+  deactivate DBA
+  AlertSvc -> DBA : UPDATE health_alert\nSET status='VIEWED', viewed_at=?\nWHERE id=? AND status='PENDING'
+  activate DBA
+  DBA --> AlertSvc : 影响行 0 或 1（VIEWED/终态保持原状态）
+  deactivate DBA
+  AlertSvc --> Ctrl : void
   deactivate AlertSvc
-  ACtrl --> UI : 更新后的 AlertDetailView
-  deactivate ACtrl
-  Doc -> UI : 填写处理意见（必填）并点击“已处理”或“已忽略”
-  UI -> ACtrl : POST /api/health/alerts/{alertId}/handle\n或 /ignore，body: {note}
-  activate ACtrl
-  ACtrl -> AlertSvc : handle / ignore(user, alertId, request)
+  Ctrl --> AlertUI : 最新 AlertVO
+  deactivate AlertUI
+  Doc -> AlertUI : 填写处理意见（必填 1～500 字）\n点击“已处理”或“已忽略”
+  AlertUI -> Ctrl : POST /api/health/alerts/{alertId}/handle 或 /ignore\n{"note":"..."}
+  activate Ctrl
+  Ctrl -> AlertSvc : handle(user, alertId, AlertAction.HANDLE/IGNORE, note)
   activate AlertSvc
-  AlertSvc -> AlertSvc : 校验 note 去空白后非空且长度 ≤ 500
-  alt 处理意见为空或超长
-    AlertSvc --> ACtrl : 400 参数/业务校验失败
+  AlertSvc -> AlertSvc : note 去空白后 1～500 字，否则 400
+  AlertSvc -> DBA : 读取 health_alert 并 assertAccess(MANAGE)
+  activate DBA
+  DBA --> AlertSvc : HealthAlert
+  deactivate DBA
+  AlertSvc -> DBA : UPDATE health_alert\nSET status='HANDLED'/'IGNORED',\nhandle_note=?, handled_by=?, handled_at=?\nWHERE id=? AND status='VIEWED'
+  activate DBA
+  alt 影响行 = 1
+    DBA --> AlertSvc : 更新成功
+    deactivate DBA
+    AlertSvc --> Ctrl : 最新 HealthAlert
     deactivate AlertSvc
-    ACtrl --> UI : HTTP 400
-    deactivate ACtrl
-    deactivate UI
-  else 意见合法
-    AlertSvc -> Access : check(user, elderlyId, ALERT_HANDLE)
-    activate Access
-    Access --> AlertSvc : 放行
-    deactivate Access
-    AlertSvc -> DB : UPDATE health_alert\nSET status='HANDLED'/'IGNORED', handle_note=?, handled_by=?, handled_at=?, updated_at=?\nWHERE id=? AND status='VIEWED'
-    activate DB
-    alt 影响行 = 1
-      DB --> AlertSvc : 更新成功
-      deactivate DB
-      AlertSvc --> ACtrl : AlertDetailView（终态、意见、处理人、时间）
-      deactivate AlertSvc
-      ACtrl --> UI : AlertDetailView
-      deactivate ACtrl
-      UI --> Doc : 展示终态、处理意见与处理人信息；按钮只读
-      deactivate UI
-    else 影响行 = 0（已终态、仍为 PENDING 或并发被处理）
-      DB --> AlertSvc : 当前 alert
-      deactivate DB
-      AlertSvc --> ACtrl : HTTP 409 当前状态不可操作
-      deactivate AlertSvc
-      ACtrl --> UI : HTTP 409
-      deactivate ACtrl
-      deactivate UI
-    end
+    Ctrl --> AlertUI : 最新 AlertVO（终态、意见、处理人、时间）
+    deactivate Ctrl
+    AlertUI --> Doc : 终态只读展示，按钮禁用
+    deactivate AlertUI
+  else 影响行 = 0（仍为 PENDING、已终态或并发被处理）
+    DBA --> AlertSvc : 0 行
+    deactivate DBA
+    AlertSvc --> Ctrl : 409 当前状态不可操作
+    deactivate AlertSvc
+    Ctrl --> AlertUI : HTTP 409，提示“当前状态不可操作，请刷新后重试”
+    deactivate Ctrl
+    deactivate AlertUI
   end
 end
 
-note over DB
-  处理/忽略仅更新 health_alert；
-  原始 health_record 的数值、异常标识、异常分量保持不变；
-  终态 HANDLED / IGNORED 不可回退。
+note over DBA
+  health_alert 无 updated_at；查看/处理分别写 viewed_at / handled_at；
+  处理/忽略仅更新 health_alert，原始 health_record 数值、
+  异常标识与异常分量保持不变；终态 HANDLED/IGNORED 不可回退。
 end note
 @enduml

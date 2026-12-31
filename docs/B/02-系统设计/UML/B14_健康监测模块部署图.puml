@@ -15,7 +15,7 @@ node "用户桌面终端" <<device>> as Client {
   artifact "桌面浏览器\n加载 B 模块页面与发起 /api 请求" as Browser
 }
 node "模拟设备 / 测试端" <<device>> as SimDevice {
-  artifact "外部模拟设备 / HTTP 测试脚本\n（P-B09/P-B10 模拟页仅开发联调）" as DeviceScript
+  artifact "外部模拟设备 / HTTP 测试脚本\n（P-B09/P-B10 隐藏模拟页仅开发联调）" as DeviceScript
 }
 node "前端资源服务\n开发：Vite :5173 / 部署：静态资源服务" <<executionEnvironment>> as WebServer {
   artifact "frontend 前端工程 / 构建产物\nVue 3 + Element Plus + views/health" as Frontend
@@ -25,18 +25,18 @@ node "应用服务器\nJDK 17 / Spring Boot 3.5.7 / 端口 8095" <<executionEnvi
   artifact "公共层 + A 用户权限 + D 分析\n（同一 JVM 进程，不单独部署）" as SameProcess
 }
 database "数据库服务器\nMySQL 8" as DBServer {
-  artifact "eldercare 数据库\nhealth_profile / health_device / health_record /\nhealth_threshold / health_alert" as Schema
+  artifact "eldercare 数据库\nhealth_indicator / health_profile / health_device /\nhealth_record / health_threshold / health_alert" as Schema
 }
 
 Client --> WebServer : HTTP/HTTPS 加载页面与静态资源
 Client --> AppServer : HTTP/HTTPS + JSON\n/api/health/**\nAuthorization: Bearer 令牌
-SimDevice --> AppServer : HTTP/HTTPS + JSON\nPOST /api/health/device/reports\n设备凭证（不使用用户 Bearer）
+SimDevice --> AppServer : HTTP/HTTPS + JSON\nPOST /api/health/device/reports\nHeader X-Device-Id + deviceToken\n（不使用用户 Bearer）
 AppServer --> DBServer : JDBC :3306\nHikariCP / 参数化 SQL
 
 note right of AppServer
   B 与 A/D 同进程协作：
-  A 提供 MI-01/02/07 访问与关系校验；
-  D 通过只读 MI-03/04 读取健康快照。
+  A 提供 AccessService（MI-01/02）与 CurrentUserContext（MI-07）；
+  D 通过 HealthQueryService（MI-03/04）只读读取健康记录与生效阈值。
   B 不查询 A 表；浏览器与设备不直连数据库。
 end note
 note bottom of WebServer
@@ -45,6 +45,7 @@ note bottom of WebServer
 end note
 note bottom of DBServer
   开发/自动检查：dev profile 使用应用进程内 H2 内存库（MODE=MySQL）；
-  联调与部署使用 MySQL 8，建库与表脚本由 database/init.sql 执行。
+  联调与部署使用 MySQL 8，建库与表脚本由 database/init.sql 按
+  01～04 顺序执行；MySQL 8 实库验证尚未开展（待第 4 阶段测试）。
 end note
 @enduml
